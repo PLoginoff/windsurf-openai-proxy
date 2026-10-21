@@ -416,8 +416,11 @@ function isTransientChatError(e: unknown): boolean {
   );
 }
 
-const CHAT_RETRIES = 2;
-const CHAT_RETRY_DELAY_MS = 700;
+const CHAT_RETRIES = 3;
+// Exponential-ish backoff: transient upstream rejections ("issue with this
+// request, please try a different model") often clear within a few seconds
+// — capacity/routing blips, not request-content problems (verified by replay).
+const CHAT_RETRY_DELAYS_MS = [700, 2000, 5000];
 
 /** streamChatEvents with up to 2 retries on transient Cognition errors
  *  ("There is an issue with this request" / internal errors). Only retries
@@ -439,8 +442,10 @@ export async function* streamChatEventsWithRetry(req: CloudChatRequest): AsyncGe
     } catch (e) {
       lastError = e;
       if (yielded || !isTransientChatError(e) || req.signal?.aborted || attempt === CHAT_RETRIES) throw e;
-      console.error(`[windsurf] transient chat error (attempt ${attempt + 1}/${CHAT_RETRIES + 1}), retrying in ${CHAT_RETRY_DELAY_MS}ms: ${e instanceof Error ? e.message.slice(0, 120) : String(e)}`);
-      await new Promise(r => setTimeout(r, CHAT_RETRY_DELAY_MS));
+      const code = e instanceof CloudChatError && e.code ? ` (code=${e.code})` : "";
+      const delay = CHAT_RETRY_DELAYS_MS[Math.min(attempt, CHAT_RETRY_DELAYS_MS.length - 1)];
+      console.error(`[windsurf] transient chat error (attempt ${attempt + 1}/${CHAT_RETRIES + 1}), retrying in ${delay}ms${code}: ${e instanceof Error ? e.message.slice(0, 120) : String(e)}`);
+      await new Promise(r => setTimeout(r, delay));
     }
   }
   throw lastError;

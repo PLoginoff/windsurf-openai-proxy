@@ -119,12 +119,15 @@ export function titleizeModelId(id: string): string {
 // ----------------------------------------------------------------------------
 // GetUserStatus returns ALL models, but the chat endpoint rejects some with
 // "This model is only in Devin Local" (verified by live-probing every uid on
-// 2026-10-13: the entire gpt-5-6-* and gpt-6-{astra,sol,luna}-* lineups).
+// 2026-10-13 and re-verified 1 request per uid on 2026-10-21: all 80 of
+// gpt-5-6-* and gpt-6-{astra,sol,luna,terra}-* answered devin-local).
 // There is no flag in the status payload, so we hide them by pattern.
 // A tiers.json entry (any tier value) for a matching uid re-enables it.
 
 const DEVIN_LOCAL_UID_PREFIXES = ["gpt-5-6-", "gpt-6-"];
-const BROKEN_UIDS = new Set(["model_gpt_oss_120b"]); // server rejects: "issue with this request"
+// model_gpt_oss_120b is NOT hidden here: it answers "Feature not available in
+// your country" (geo-gate, not a broken model) — leave it visible and let the
+// caller see the upstream error.
 
 // ----------------------------------------------------------------------------
 // User overrides — tiers.json in the working directory
@@ -175,13 +178,12 @@ export function userTierOverride(id: string): UserTierValue | undefined {
   return undefined;
 }
 
-/** True if the model should be hidden from the list (Devin Local-only, broken,
+/** True if the model should be hidden from the list (Devin Local-only,
  *  or "blocked" in tiers.json). An explicit tiers.json tier re-enables it. */
 export function isBlockedModel(uid: string): boolean {
   const override = userTierOverride(uid);
   if (override === "blocked") return true;
   if (override !== undefined) return false;
   const base = uid.split(":")[0].toLowerCase();
-  if (BROKEN_UIDS.has(base)) return true;
   return DEVIN_LOCAL_UID_PREFIXES.some(p => base.startsWith(p));
 }

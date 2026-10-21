@@ -137,6 +137,11 @@ Localhost clients are trusted without a key. With `--host 0.0.0.0`, chat request
 - tsx (`npx tsx`) or Bun — no npm dependencies
 - Windsurf account (free or paid)
 
+## TODO
+
+- [ ] **Devin Local models (Astra / Luna) via Devin Connect.** Hypothesis: they are served on `server.codeium.com` (Devin Connect, `DEVIN_CONNECT=1`) with the `windsurf_api_key` from Devin CLI `credentials.toml` (`devin auth login`), not on `server.self-serve.windsurf.com` with our Windsurf apiKey. Not verified: whether a self-serve Devin account is allowed in the CLI catalog. Reference: `filip-pilar/llm-local-gateway` (`src/transport/devin.mjs`, `docs/swe-2-verification.md`), `dwgx/WindsurfAPI` (`DEVIN_CONNECT`).
+- [ ] **Re-check Windsurf-only `gpt-6-*` / `gpt-5-6-*` hiding** (`costs.ts`, `DEVIN_LOCAL_UID_PREFIXES`) once the Devin Connect path is tested: 80 models are hidden by prefix, only Luna was probed live.
+
 ## Credits
 
 Reverse-engineering by [opencode-windsurf-auth](https://github.com/rsvedant/opencode-windsurf-auth) (@rsvedant); proxy architecture from [pi-windsurf](https://github.com/ktappdev/pi-windsurf) by @ktappdev. Standalone proxy rework by @ploginoff.

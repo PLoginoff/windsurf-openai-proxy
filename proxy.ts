@@ -69,6 +69,26 @@ function mapMessageToHistoryItem(m: ChatCompletionRequest["messages"][number]): 
   return item;
 }
 
+/** Dump a failed chat request body for post-mortem (always on — this is our
+ *  failure telemetry; WINDSURF_DEBUG_REQ dumps every request, this one only
+ *  the ones that died upstream). Returns the path logged alongside the error. */
+function dumpFailedChatRequest(body: unknown): string | undefined {
+  try {
+    const p = `/tmp/ws-err-${Date.now()}.json`;
+    fs.writeFileSync(p, JSON.stringify(body, null, 1));
+    return p;
+  } catch { return undefined; }
+}
+
+/** Extra context for CHAT ERROR logs: Connect error code + trace ID. */
+function chatErrorContext(error: unknown): string {
+  if (!(error instanceof CloudChatError)) return "";
+  const parts: string[] = [];
+  if (error.code) parts.push(`code=${error.code}`);
+  if (error.traceId) parts.push(`trace=${error.traceId}`);
+  return parts.length ? ` [${parts.join(" ")}]` : "";
+}
+
 // ----------------------------------------------------------------------------
 // Model list — live per-account data from GetUserStatus, catalog fallback
 // ----------------------------------------------------------------------------
@@ -529,6 +549,9 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
       }
 
       const rawBody = await getBody(req);
+      if (process.env.WINDSURF_DEBUG_REQ) {
+        try { fs.writeFileSync(`/tmp/ws-req-${Date.now()}.json`, JSON.stringify(JSON.parse(rawBody), null, 1)); } catch {}
+      }
       let body: OllamaChatRequest;
       try { body = JSON.parse(rawBody) as OllamaChatRequest; }
       catch { res.writeHead(400, { "Content-Type": "application/json" }); res.end(JSON.stringify({ error: "Malformed JSON." })); return; }
@@ -577,8 +600,56 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
         else if (typeof rec.name === "string") tools.push({ name: rec.name, description: rec.description ?? "", parameters: rec.parameters ?? {} });
       }
 
+      // Windsurf rejects conversations where the same tool_call id appears in
+      // more than one assistant message (Connect code invalid_argument, surfacing
+      // as "There is an issue with this request, please try a different model").
+      // Our own ollama encoder used to emit call-<name>-<seq> with a per-REQUEST
+      // counter, so every turn restarted at 1 and ids collided across turns —
+      // Zed echoes them back and the whole thread dies from the second tool round
+      // on. Rename 2nd+ occurrences to fresh unique ids; the pairing logic below
+      // then re-attaches results to the renamed ids by name/position, which
+      // revives threads poisoned by the old encoder.
+      const seenToolCallIds = new Set<string>();
+      for (const m of body.messages) {
+        if (m.role !== "assistant" || !Array.isArray(m.tool_calls)) continue;
+        for (const tc of m.tool_calls) {
+          const id = typeof tc?.id === "string" ? tc.id : "";
+          if (!id) continue;
+          if (seenToolCallIds.has(id)) tc.id = `call-${crypto.randomUUID()}`;
+          else seenToolCallIds.add(id);
+        }
+      }
+
       // Messages: normalize Ollama image parts ({type:"image", image:"<b64>"})
       // and tool_call arguments (Ollama allows objects; our wire wants strings).
+      //
+      // Tool-result pairing repair (Zed's Ollama provider): Zed sends results as
+      // {role:"tool", tool_name, content} with no tool_call_id. The old fallback
+      // used tool_name as the id, which never matches the assistant tool-call ids
+      // (our streaming encoder issues "call-<name>-N") — Windsurf then rejects the
+      // whole request upstream: "There is an issue with this request, please try
+      // a different model." Re-pair each result with a pending assistant call:
+      // by id when it matches, else by tool name, else positionally.
+      const assistantToolCalls: Array<{ id: string; name: string }> = [];
+      for (const m of body.messages) {
+        if (m.role !== "assistant" || !Array.isArray(m.tool_calls)) continue;
+        for (const tc of m.tool_calls) {
+          const id = typeof tc?.id === "string" ? tc.id : "";
+          const name = typeof tc?.function?.name === "string" ? tc.function.name : "";
+          if (id && name) assistantToolCalls.push({ id, name });
+        }
+      }
+      const pairedToolCallIds = new Set<string>();
+      const resolveToolCallId = (m: OllamaChatRequest["messages"][number]): string | undefined => {
+        const raw = typeof m.tool_call_id === "string" && m.tool_call_id ? m.tool_call_id : undefined;
+        if (m.role !== "tool") return raw; // pairing only applies to tool results
+        if (raw && assistantToolCalls.some(c => c.id === raw)) { pairedToolCallIds.add(raw); return raw; }
+        const name = typeof m.tool_name === "string" ? m.tool_name : undefined;
+        const byName = name ? assistantToolCalls.find(c => c.name === name && !pairedToolCallIds.has(c.id)) : undefined;
+        const pick = byName ?? assistantToolCalls.find(c => !pairedToolCallIds.has(c.id));
+        if (pick) { pairedToolCallIds.add(pick.id); return pick.id; }
+        return raw;
+      };
       const multimodalMessages: ChatHistoryItem[] = body.messages.map(m => {
         let content: ChatCompletionRequest["messages"][number]["content"] = "";
         if (Array.isArray(m.content)) {
@@ -606,10 +677,8 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
           }))
           : undefined;
         // Zed's Ollama provider sends tool results as {role:"tool", tool_name, content}
-        // with no tool_call_id — map tool_name onto it so the wire can pair them.
-        const toolCallId = typeof m.tool_call_id === "string" && m.tool_call_id
-          ? m.tool_call_id
-          : typeof m.tool_name === "string" && m.tool_name ? m.tool_name : undefined;
+        // with no tool_call_id — resolveToolCallId re-pairs them (see above).
+        const toolCallId = resolveToolCallId(m);
         return mapMessageToHistoryItem({ role: m.role, content: content ?? "", tool_call_id: toolCallId, tool_calls: toolCalls });
       });
 
@@ -635,11 +704,13 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
         const send = (o: unknown): void => { res.write(`${JSON.stringify(o)}\n`); };
         let usage: { promptTokens?: number; completionTokens?: number; totalTokens?: number } | null = null;
         let pendingToolCall: { name: string; args: string } | null = null;
-        let toolCallSeq = 0;
         const flushToolCall = (): void => {
           if (!pendingToolCall) return;
           // Zed's ChatResponseDelta requires tool_calls[].id (String) and expects
           // arguments as a JSON object — it becomes the tool input verbatim.
+          // The id MUST be globally unique (crypto.randomUUID): a per-request
+          // counter collides across turns and Windsurf rejects the duplicates
+          // upstream with invalid_argument (see the rename block above).
           let args: unknown = pendingToolCall.args;
           try { args = JSON.parse(pendingToolCall.args); } catch { /* keep raw string */ }
           send({
@@ -647,7 +718,7 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
             message: {
               role: "assistant", content: "",
               tool_calls: [{
-                id: `call-${pendingToolCall.name}-${(toolCallSeq += 1)}`,
+                id: `call-${crypto.randomUUID()}`,
                 function: { name: pendingToolCall.name, arguments: args },
               }],
             },
@@ -692,7 +763,8 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
           const hint = looksLikeToolBlockError(errorMessage)
             ? " (tool-description blocklist hit — extend POISON_PHRASES in toolblock.ts)"
             : "";
-          console.error(`[windsurf] CHAT ERROR (${modelUid}): ${errorMessage}${hint}`);
+          const errDump = dumpFailedChatRequest(body);
+          console.error(`[windsurf] CHAT ERROR (${modelUid})${chatErrorContext(error)}: ${errorMessage}${hint}${errDump ? ` — request dumped to ${errDump}` : ""}`);
           // A bare {error} line breaks Zed's line parser (ChatResponseDelta):
           // send the error as a final assistant message instead.
           try {
@@ -726,10 +798,10 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
         const message = collectedToolCalls.length > 0
           ? {
             role: "assistant", content: collected,
-            tool_calls: collectedToolCalls.map((tc, i) => {
+            tool_calls: collectedToolCalls.map(tc => {
               let args: unknown = tc.args;
               try { args = JSON.parse(tc.args); } catch { /* keep string */ }
-              return { id: `call-${tc.name}-${i + 1}`, function: { name: tc.name, arguments: args } };
+              return { id: `call-${crypto.randomUUID()}`, function: { name: tc.name, arguments: args } };
             }),
           }
           : { role: "assistant", content: collected };
@@ -887,7 +959,8 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
           const hint = looksLikeToolBlockError(errorMessage)
             ? " (tool-description blocklist hit — extend POISON_PHRASES in toolblock.ts)"
             : "";
-          console.error(`[windsurf] CHAT ERROR (${modelUid}): ${errorMessage}${hint}`);
+          const errDump = dumpFailedChatRequest(requestBody);
+          console.error(`[windsurf] CHAT ERROR (${modelUid})${chatErrorContext(error)}: ${errorMessage}${hint}${errDump ? ` — request dumped to ${errDump}` : ""}`);
           try {
             res.write(`data: ${JSON.stringify({ error: { message: errorMessage } })}\n\n`);
             const fChunk = { id: responseId, object: "chat.completion.chunk", created: Math.floor(Date.now() / 1000), model: requestBody.model ?? modelUid, choices: [{ index: 0, delta: {}, finish_reason: "stop" }] };

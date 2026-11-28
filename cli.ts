@@ -26,7 +26,7 @@ import { clearCachedUserJwt } from "./auth";
 import { clearSessionIds, streamChatEvents } from "./chat";
 import { getUserStatus, getCachedUserStatus, isPromoActive, isActuallyFreePromo, clearCachedUserStatus } from "./status";
 import { isBlockedModel, blendedPricePer1M } from "./costs";
-import { FEATURED_UIDS, GREEN_FAMILIES, YELLOW_FAMILIES } from "./featured";
+import { pickFeaturedUids, GREEN_FAMILIES, YELLOW_FAMILIES } from "./featured";
 import { baseUid } from "./ranks";
 import { powerScore, getOrCatalog, lookupOrInfo, speedClass, speedInfo, collectSpeeds, manualCreated } from "./ranks";
 import { keyCount, getKeys, priceLimit } from "./keys";
@@ -270,8 +270,9 @@ async function cmdRecommend(all: boolean, md = false): Promise<void> {
   //   1 ≤ Ж < 10 → beats paying OpenRouter directly, but weak — burn surplus quota only
   //   Ж < 1      → the subscription LOSES to OpenRouter on this model (GLM Max fresh input)
   const PRO_USD_PER_MO = 15;
+  const PRO_WEEKLY_USD = 50;
   const WEEKS_PER_MO = 365.25 / 7 / 12;
-  const quotaPerMoUsd = (status.quota?.limit !== undefined ? Number(status.quota.limit) : 50) * WEEKS_PER_MO;
+  const quotaPerMoUsd = PRO_WEEKLY_USD * WEEKS_PER_MO;
   const subBase = quotaPerMoUsd / PRO_USD_PER_MO; // ≈ ×14.5 for Pro
   const fatK = (r: typeof rows[number]): number | undefined => {
     const ws = blendedPricePer1M({ input: r.wsIn, output: r.wsOut });
@@ -280,11 +281,21 @@ async function cmdRecommend(all: boolean, md = false): Promise<void> {
     return subBase * or / ws;
   };
 
+  const twoDigit = (n: number): number => Math.min(99, Math.max(0, Math.round(n)));
+
+  const zhirNum = (r: typeof rows[number]): number | undefined => {
+    const k = fatK(r);
+    return k !== undefined ? twoDigit(k) : undefined;
+  };
+
+  const scoreNum = (r: typeof rows[number]): number | undefined =>
+    r.score !== undefined ? twoDigit(r.score) : undefined;
+
   const zhir = (r: typeof rows[number]): string =>
-    r.free ? "∞" : fatK(r) !== undefined ? `ж${fmt(fatK(r), 1)}` : "?";
+    r.free ? "∞" : zhirNum(r) !== undefined ? `ж${zhirNum(r)}` : "?";
 
   const line = (r: typeof rows[number]): string => {
-    const score = r.score !== undefined ? String(Math.round(r.score)).padStart(3) : "  ?";
+    const score = scoreNum(r) !== undefined ? String(scoreNum(r)).padStart(3) : "  ?";
     const cost = r.free ? "   0" : cost1M(r) !== undefined ? fmt(cost1M(r), 2).padStart(5) : "    ?";
     const ws = r.wsIn !== undefined ? `${fmt(r.wsIn)}/${fmt(r.wsOut)}` : "-";
     const orr = r.orIn !== undefined ? `${fmt(r.orIn)}/${fmt(r.orOut)}` : "-";
@@ -329,7 +340,7 @@ async function cmdRecommend(all: boolean, md = false): Promise<void> {
             : "";
           return [
             tier,
-            r.score !== undefined ? String(Math.round(r.score)) : "?",
+            scoreNum(r) !== undefined ? String(scoreNum(r)) : "?",
             r.free ? "0" : cost1M(r) !== undefined ? fmt(cost1M(r), 2) : "?",
             r.wsIn !== undefined ? `${fmt(r.wsIn)}/${fmt(r.wsOut)}` : "-",
             r.orIn !== undefined ? `${fmt(r.orIn)}/${fmt(r.orOut)}` : "-",
@@ -374,6 +385,15 @@ async function cmdRecommend(all: boolean, md = false): Promise<void> {
   // listed pricing (that's the extra-usage price, not what quota bills).
   const effectiveCost = (r: typeof rows[number]): number => r.free ? 0 : (cost1M(r) ?? 1e9);
 
+  const featuredUids = pickFeaturedUids(rows.map(r => ({
+    uid: r.uid,
+    free: r.free,
+    rank: scoreNum(r),
+    zhir: r.free ? undefined : zhirNum(r),
+  })));
+  const rowByUid = new Map(rows.map(r => [r.uid, r]));
+  const favorites = featuredUids.map(u => rowByUid.get(u)!).filter(Boolean);
+
   const free = rows.filter(r => r.free).sort(byScore);                  // genuinely free (SWE line)
   const promo = rows.filter(r => r.promo).sort(byScore);                // promo window: still token-priced, cheap
   const rest = rows.filter(r => !r.free && !r.promo);
@@ -388,10 +408,10 @@ async function cmdRecommend(all: boolean, md = false): Promise<void> {
 
   // In --md mode the digest becomes section tables of the same picks.
   if (md) {
-    const bucketTable = (title: string, picks: typeof rows, note: string): void => {
+    const bucketTable = (title: string, picks: typeof rows, note: string, limit = 5): void => {
       mdTable(title, ["Score", "Cost/1M", "WS $/1M in/out", "OR $/1M in/out", "Ж", "Age", "TPS", "Model"],
-        picks.slice(0, 5).map(r => [
-          r.score !== undefined ? String(Math.round(r.score)) : "?",
+        picks.slice(0, limit).map(r => [
+          scoreNum(r) !== undefined ? String(scoreNum(r)) : "?",
           r.free ? "0" : cost1M(r) !== undefined ? fmt(cost1M(r), 2) : "?",
           r.wsIn !== undefined ? `${fmt(r.wsIn)}/${fmt(r.wsOut)}` : "-",
           r.orIn !== undefined ? `${fmt(r.orIn)}/${fmt(r.orOut)}` : "-",
@@ -406,6 +426,7 @@ async function cmdRecommend(all: boolean, md = false): Promise<void> {
     console.log(`> Snapshot for plan **${status.planName ?? "?"}**, ${rows.length} models, generated ${new Date().toISOString().slice(0, 10)}.\n`);
     console.log(`> Regenerate: \`npx tsx cli.ts recommend --all --md > RECOMMENDATIONS.md\`.\n`);
     console.log(`> **March 2026:** quota system bills per-token ($/1M), not per-prompt credits — Cost/1M is what actually burns your weekly allowance.\n`);
+    bucketTable("FAVORITES (free + top 10 by Ж & score)", favorites, "Pinned to the top of the model list.", favorites.length);
     bucketTable("FREE (no quota)", free, "Genuinely free — grab it while the promo window is open.");
     bucketTable("PROMO (dirt cheap)", promo, `Discounted window, still token-priced — active until ${promoTill}.`);
     bucketTable("VALUE (≲$1/1M)", value, "Best bang for the buck.");
@@ -413,8 +434,8 @@ async function cmdRecommend(all: boolean, md = false): Promise<void> {
     bucketTable("PREMIUM (>$4/1M)", premium, "Pricey — save for the really hard stuff.");
     const best = [...value].sort(byScore)[0];
     const strongest = [...power].sort(byScore)[0];
-    if (best) console.log(`**Best value pick:** \"${best.label}\" (~$${effectiveCost(best).toFixed(2)}/1M, score ${Math.round(best.score ?? 0)}).\n`);
-    if (strongest) console.log(`**Most power for the price:** \"${strongest.label}\" (~$${effectiveCost(strongest).toFixed(2)}/1M, score ${Math.round(strongest.score ?? 0)}).\n`);
+    if (best) console.log(`**Best value pick:** \"${best.label}\" (~$${effectiveCost(best).toFixed(2)}/1M, score ${scoreNum(best) ?? 0}).\n`);
+    if (strongest) console.log(`**Most power for the price:** \"${strongest.label}\" (~$${effectiveCost(strongest).toFixed(2)}/1M, score ${scoreNum(strongest) ?? 0}).\n`);
     // Full flat table after the digest.
     rows.sort((a, b) => {
       if (a.free !== b.free) return a.free ? -1 : 1;
@@ -426,7 +447,7 @@ async function cmdRecommend(all: boolean, md = false): Promise<void> {
     mdTable("All models", ["Tier", "Score", "Cost/1M", "WS $/1M in/out", "OR $/1M in/out", "Ж", "Age", "TPS", "Model"],
       rows.map(r => [
         r.free ? "FREE" : r.promo ? "PROMO" : "",
-        r.score !== undefined ? String(Math.round(r.score)) : "?",
+        scoreNum(r) !== undefined ? String(scoreNum(r)) : "?",
         r.free ? "0" : cost1M(r) !== undefined ? fmt(cost1M(r), 2) : "?",
         r.wsIn !== undefined ? `${fmt(r.wsIn)}/${fmt(r.wsOut)}` : "-",
         r.orIn !== undefined ? `${fmt(r.orIn)}/${fmt(r.orOut)}` : "-",
@@ -445,15 +466,16 @@ async function cmdRecommend(all: boolean, md = false): Promise<void> {
     return;
   }
 
-  const section = (title: string, picks: typeof rows, note: string): void => {
+  const section = (title: string, picks: typeof rows, note: string, limit = 5): void => {
     console.log(`── ${title} ${note ? "— " + note : ""}`);
     if (!picks.length) { console.log("   (none)"); console.log(""); return; }
-    for (const r of picks.slice(0, 5)) console.log("   " + line(r));
-    if (picks.length > 5) console.log(`   … +${picks.length - 5} more (--all)`);
+    for (const r of picks.slice(0, limit)) console.log("   " + line(r));
+    if (picks.length > limit) console.log(`   … +${picks.length - limit} more (--all)`);
     console.log("");
   };
 
   console.log(`plan: ${status.planName ?? "?"}   models: ${rows.length} available\n`);
+  section("FAVORITES (free + top 10 by Ж & score)", favorites, "pinned to the top of the model list", favorites.length);
   section("FREE (no quota)", free, "genuinely free — grab it while the promo window is open");
   section("PROMO (dirt cheap)", promo, "discounted window, still token-priced — active until " + promoTill);
   section("VALUE (≲$1/1M)", value, "best bang for the buck");

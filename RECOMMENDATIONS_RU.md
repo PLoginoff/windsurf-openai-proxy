@@ -38,31 +38,31 @@
 
 Запускайте `npx tsx cli.ts recommend` в любой момент — получите живую картину по своему аккаунту.
 
-## Текущие фавориты (октябрь 2026)
+## Текущие фавориты (ноябрь 2026)
 
-> **Схема сделки:** Pro (~$15/мес) даёт ~$50/нед квоты ≈ **$217/мес внутренней валюты** — ×14.5 на твои деньги, *если выжигаешь её всю*. WS ещё и накручивает цены на отдельные модели против OpenRouter, поэтому **ж** сворачивает всё в одну цифру: **сколько реального OpenRouter-компьюта покупает каждый $1 подписки при полном выжигании квоты** = ×14.5 ÷ наценка.
+> **Схема сделки:** Pro (~$15/мес) даёт ~$50/нед квоты ≈ **$217/мес внутренней валюты** — ×14.5 на твои деньги, *если выжигаешь её всю*. WS ещё и накручивает цены на отдельные модели против OpenRouter, поэтому **ж** сворачивает всё в одну цифру: **сколько реального OpenRouter-компьюта покупает каждый $1 подписки при полном выжигании квоты** = ×14.5 ÷ наценка (округлено до целого).
 
-Отбор по ЖИРУ (ценность внутри квоты) — где недельный бюджет покупает больше всего реального компьюта:
+Автоматический отбор через `pickFeaturedUids` (`free`-семейства + топ-10 по **ж** и **★**):
 
-| Модель | Ранг¹ | WS $/1M in/out | WS÷OR | ж² | Почему здесь |
+| Модель | Ранг¹ | WS $/1M in/out | OR $/1M in/out | ж² | Почему здесь |
 | --- | --- | --- | --- | --- | --- |
-| **SWE-2 High** | ★50 | — | — | **∞** | Бесплатно (промо → 1 ноя). Рабочая лошадка рутины — квоту не жрёт |
-| **Gemini 4 Argon** | AA 53 | 1/5 | **×0.5**⁴ | **ж29**⁴ | Новый флагман — цена WS вдвое *ниже* OpenRouter. Чистейший ЖИР — запасайся |
-| **Gemini 3.8 Flash** | ★76 | 0.75/3.75 | ×0.9 | **ж16** | Промо → янв 2027. ★76 по цене *ниже* OpenRouter |
-| **Claude Haiku 5.5** | AA 43, #3/172³ | 0.10/0.50 | ×1.0 | ж14.5 | Claude за копейки, 150 t/s — пробуй |
-| **GPT-6 Luna** | AA 38, #9/172³ | 0.10/0.50 | ×1.0⁴ | ж14.5⁴ | Быстрый дешёвый OpenAI — пробуй (скрыта прокси как Devin Local — включается через tiers.json) |
-| **Claude Sonnet 5.5** | AA 56 | 2/10 | ×1.0 | ж14.5 | Основная рабочая лошадка по рыночной цене |
-| **Claude Opus 5.5** | AA 58 | 4/20 | ×1.0 | ж14.5 | Флагман для сложного — ради него подписка и существует |
-| **GPT-5.4** | ★71 | 2.5/15 | ×1.0 | ж14.5 | Фронтлайн по рыночной цене |
-| **GPT-6 Astra** | ★77 | 10/50 | ×1.0⁴ | ж14.5⁴ | Топ-интеллект, дорого, но честно (скрыта прокси как Devin Local — включается через tiers.json) |
-| **Grok 4.5 Low** | ★72 | 2/6 | ×1.0 | ж14.5 | Сильный мид по рыночной цене |
-| **Claude Sonnet 4.6** | ★63 | 3/15 | ×1.0 | ж14.5 | Проверенная агентная модель |
-| **Kimi K2.7** | ★61 | 0.95/4 | ×1.25 | ж11.6 | Открытый ризонер |
-| **DeepSeek V4 Flash** | ★69 | 0.14/0.28 | ×1.3 | ж11 | Самый дешёвый по blended ($0.20) |
-| **GLM-5.3 Flash** | ★72 | 0.15/0.50 | ×2.7 | ж5.4 | Дешёвый умный fallback, пока есть квота |
-| ⚠️ **GLM-5.3 Max** | ★75 | 1.40/4.40 (кэш 0.26) | **×18 фреш / ×3 кэш** | **ж0.8–ж4.4** | НЕ ЖИР: на свежем инпуте ж0.8 < 1 — прямой OpenRouter выгоднее подписки; кэш-читы поднимают до ж4.4. Только сложные задачи, короткий контекст, не прыгать с модели ради кэша |
+| **SWE-2.1 High** | ★52 | — | — | **∞** | Бесплатно (промо). Новая рабочая лошадка рутины — квоту не жрёт |
+| **SWE-2 High Ultrafast** | ★47 | — | — | **∞** | Бесплатно (промо). Быстрые тул-лупы 100 t/s без расхода квоты |
+| **SWE-2 Flash High** | ★45 | — | — | **∞** | Бесплатно (промо). Лёгкая модель для простых правок |
+| **Gemini 3.8 Flash High** | ★31 | 0.75/3.75 | 0.83/4.13 | **ж16** | Промо → янв 2027. Цена *ниже* OpenRouter |
+| **Gemini 3.7 Flash High** | ★31 | 0.75/3.75 | 0.83/4.13 | **ж16** | Промо → янв 2027. Та же скидочная цена |
+| **Claude Fable 5.2 High** | ★65 | 8/40 | 8/40 | **ж14** | Топ-интеллект на платформе по честной рыночной цене 1:1 |
+| **Gemini 4 Neon High** | ★62 | 3/15 | 3/15 | **ж14** | Новый Ultra-флагман Google по рыночной цене |
+| **Gemini 4 Carbon High** | ★60 | 2/10 | 2/10 | **ж14** | Тяжёлый флагман Gemini 4 по цене Sonnet |
+| **Claude Opus 5.5 High** | ★59 | 4/20 | 4/20 | **ж14** | Флагман Anthropic для сложного по цене 1:1 |
+| **Claude Sonnet 5.5 High** | ★55 | 2/10 | 2/10 | **ж14** | Основная рабочая лошадка по рыночной цене (94 t/s) |
+| **Gemini 4 Hydrogen High** | ★54 | 1.5/7.5 | 1.5/7.5 | **ж14** | Быстрая модель линейки Gemini 4 по рыночной цене |
+| **Gemini 4 Argon High** | ★51 | 2/10 | 2/10 | **ж14** | Промо-окно, до 1M выходных токенов, минимум галлюцинаций |
+| **Claude Fable 5.1 High** | ★50 | 10/50 | 10/50 | **ж14** | Тяжёлый ризонер по честной цене 1:1 |
+| **Claude Haiku 5.5 High** | ★37 | 0.10/0.50 | 0.10/0.50 | **ж14** | Быстрый и копеечный Claude (150 t/s) по рыночной цене |
+| ⚠️ **GLM-5.3 Max** | ★32 | 1.40/4.40 (кэш 0.26) | 0.07/1.40 | **ж3** | Большая наценка на свежий инпут — использовать только с прогретым кэшем |
 
-¹ ★ = OR/AA coding index (та же шкала, что в полной таблице). «AA» = Artificial Analysis Intelligence Index — другая шкала; для калибровки: Sonnet 5.5 = 56, Opus 5.5 = 58, GLM-5.3 Max = 45. ² **ж** (жир-коэффициент) = сколько реального OpenRouter-компьюта покупает каждый $1 подписки при полном выжигании квоты = (квота ≈$217/мес ÷ $15/мес) × (цена OR ÷ цена WS) ≈ ×14.5 ÷ наценка. ³ У Haiku 5.5 и GPT-6 Luna coding index на OR не опубликован; ранг класса — с artificialanalysis.ai (172 модели в их ценовом тире). ⁴ Ручные оценки: Gemini 4 Argon, GPT-6 Luna и GPT-6 Astra отсутствуют в OR-маппинге прокси — live `recommend` покажет для них «?»; Luna/Astra к тому же скрыты как Devin Local-only (tiers.json их возвращает).
+¹ ★ = целочисленный индекс Artificial Analysis через OpenRouter (0-99). ² **ж** (жир-коэффициент) = целочисленный объём реального OpenRouter-компьюта на каждый $1 подписки при полном выжигании квоты = (квота ≈$217/мес ÷ $15/мес) × (цена OR ÷ цена WS) ≈ ×14.5 ÷ наценка.
 
 **Правило выбора по ж:** **ж ≥ 10** → жир — жги смело: каждый $ подписки покупает ≥$10 реального OpenRouter-компьюта. **1 ≤ ж < 10** → всё ещё выгоднее прямого OpenRouter, но слабо: каждый доллар квоты покупает тут лишь ж÷14.5 от того, что купил бы на модели с честной ценой — жечь только излишек квоты. **ж < 1** → подписка ПРОИГРЫВАЕТ прямому OpenRouter (GLM-5.3 Max на свежем инпуте: ж0.8) — дефицитную квоту туда не жечь. Живой ж по каждой модели: `npx tsx cli.ts recommend` (нужен доступный OpenRouter).
 
@@ -70,221 +70,226 @@
 
 ## Все модели
 
-> Снапшот плана **Pro**, 204 модели, сгенерировано 2026-10-18.
+> Снапшот плана **Pro**, 209 моделей, сгенерировано 2026-11-28.
 > Регенерация: `npx tsx cli.ts recommend --all --md`.
 > **Март 2026:** кредиты за промпт упразднены — квота биллит токены. «Cost/1M» — главный показатель.
 
-| Tier | Score | Cost/1M | WS $/1M in/out | OR $/1M in/out | Age | TPS | Model |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 🟢 FREE | 50 | 0 | - | - | fresh | 100 | SWE-2 High |
-| 🟢 FREE | 50 | 0 | - | - | fresh | 100 | SWE-2 Medium |
-| 🟢 FREE | 50 | 0 | - | - | fresh | 100 | SWE-2 Max |
-| 🟢 FREE | ? | 0 | 1/5 | - | - | 100 | SWE-2 Medium Lightning |
-| 🟢 FREE | ? | 0 | 1/5 | - | - | 100 | SWE-2 High Lightning |
-| 🟢 FREE | ? | 0 | 1/5 | - | - | 100 | SWE-2 Max Lightning |
-| 🟢 PROMO | ? | 1.95 | 0.75/3.75 | - | - | 77 | Gemini 3.8 Flash Medium |
-| 🟢 PROMO | ? | 1.95 | 0.75/3.75 | - | - | 77 | Gemini 3.7 Flash Low |
-| 🟢 PROMO | ? | 1.95 | 0.75/3.75 | - | - | 77 | Gemini 3.7 Flash Medium |
-| 🟢 PROMO | ? | 1.95 | 0.75/3.75 | - | - | 77 | Gemini 3.7 Flash High |
-| 🟢 PROMO | ? | 1.95 | 0.75/3.75 | - | - | 77 | Gemini 3.8 Flash Low |
-| 🟢 PROMO | ? | 1.95 | 0.75/3.75 | - | - | 77 | Gemini 3.8 Flash High |
-| 🟡 | ? | 2.6 | 1/5 | - | - | - | Gemini 4 Argon Medium |
-| 🟡 | ? | 2.6 | 1/5 | - | - | - | Gemini 4 Argon Low |
-| 🟡 | ? | 2.6 | 1/5 | - | - | - | Gemini 4 Argon High |
-|  | 42 | 1.3 | 0.5/2.5 | - | aging | 100 | SWE-1.7 Max |
-|  | 42 | 1.3 | 0.5/2.5 | - | aging | 100 | SWE-1.7 Medium |
-| 🔴 | 39 | 6.5 | 2.5/12.5 | - | aging | 100 | SWE-1.7 Lightning Max |
-| 🔴 | 39 | 6.5 | 2.5/12.5 | - | aging | 100 | SWE-1.7 Lightning Medium |
-|  | 33 | 1.3 | 0.5/2.5 | - | aging | 100 | SWE-1.6 |
-|  | 33 | 1.3 | 0.5/2.5 | - | aging | 100 | SWE-1.6 Fast |
-|  | ? | 0.2 | 0.14/0.28 | - | - | 54 | DeepSeek V4 Flash High |
-|  | ? | 0.2 | 0.14/0.28 | - | - | 54 | DeepSeek V4 Flash Max |
-|  | ? | 0.26 | 0.1/0.5 | - | - | 150 | Claude Haiku 5.5 Low |
-|  | ? | 0.26 | 0.1/0.5 | - | - | 150 | Claude Haiku 5.5 Medium |
-|  | ? | 0.26 | 0.1/0.5 | - | - | 150 | Claude Haiku 5.5 High |
-|  | ? | 0.26 | 0.1/0.5 | - | - | 150 | Claude Haiku 5.5 XHigh |
-|  | ? | 0.26 | 0.1/0.5 | - | - | 150 | Claude Haiku 5.5 Max |
-| 🟢 | ? | 0.29 | 0.15/0.5 | - | - | 67 | GLM-5.3 Flash Low |
-| 🟢 | ? | 0.29 | 0.15/0.5 | - | - | 67 | GLM-5.3 Flash High |
-| 🟢 | ? | 0.29 | 0.15/0.5 | - | - | 67 | GLM-5.3 Flash Max |
-|  | ? | 0.38 | 0.3/0.5 | - | - | 54 | xAI Grok-3 mini Thinking |
-|  | ? | 0.4 | 0.22/0.66 | - | - | 87 | DeepSeek V4.1 Flash High |
-|  | ? | 0.4 | 0.22/0.66 | - | - | 87 | DeepSeek V4.1 Flash Max |
-|  | ? | 0.72 | 0.2/1.5 | - | - | - | Grok Code Fast 1 |
-|  | ? | 1.32 | 0.6/2.4 | - | - | 59 | Nemotron 3 Ultra None |
-|  | ? | 1.32 | 0.6/2.4 | - | - | 59 | Nemotron 3 Ultra Medium |
-|  | ? | 1.32 | 0.6/2.4 | - | - | 59 | Nemotron 3 Ultra High |
-|  | ? | 1.5 | 0.5/3 | - | - | 77 | Gemini 3 Flash Minimal |
-|  | ? | 1.5 | 0.5/3 | - | - | 77 | Gemini 3 Flash Low |
-|  | ? | 1.5 | 0.5/3 | - | - | 77 | Gemini 3 Flash Medium |
-|  | ? | 1.5 | 0.5/3 | - | - | 77 | Gemini 3 Flash High |
-|  | ? | 2.17 | 0.95/4 | - | - | 35 | Kimi K2.6 |
-|  | ? | 2.17 | 0.95/4 | - | - | 39 | Kimi K2.7 |
-| 🟡 | ? | 2.25 | 0.75/4.5 | - | - | 83 | GPT-5.4 Mini Low Thinking |
-| 🟡 | ? | 2.25 | 0.75/4.5 | - | - | 83 | GPT-5.4 Mini Medium Thinking |
-| 🟡 | ? | 2.25 | 0.75/4.5 | - | - | 83 | GPT-5.4 Mini High Thinking |
-| 🟡 | ? | 2.25 | 0.75/4.5 | - | - | 83 | GPT-5.4 Mini XHigh Thinking |
-|  | ? | 2.38 | 1.32/3.96 | - | - | 42 | DeepSeek V4 Pro High |
-|  | ? | 2.38 | 1.32/3.96 | - | - | 42 | DeepSeek V4 Pro Max |
-|  | ? | 2.6 | 1/5 | - | - | - | Claude Haiku 4.5 |
-|  | ? | 2.6 | 1.4/4.4 | - | - | 66 | GLM-5.2 High |
-| 🟢 | ? | 2.6 | 1.4/4.4 | - | - | 85 | GLM-5.3 Low |
-| 🟢 | ? | 2.6 | 1.4/4.4 | - | - | 85 | GLM-5.3 High |
-| 🟢 | ? | 2.6 | 1.4/4.4 | - | - | 85 | GLM-5.3 Max |
-|  | ? | 2.6 | 1.4/4.4 | - | - | 66 | GLM-5.2 Max |
-|  | ? | 2.6 | 1.4/4.4 | - | - | 66 | GLM-5.2 High 1M |
-|  | ? | 2.6 | 1.4/4.4 | - | - | 66 | GLM-5.2 Max 1M |
-|  | ? | 2.6 | 1.4/4.4 | - | - | 66 | GLM-5.2 No Thinking |
-|  | ? | 2.6 | 1.4/4.4 | - | - | 66 | GLM-5.2 No Thinking 1M |
-|  | ? | 3.6 | 2/6 | - | - | 54 | Grok 4.5 Low |
-|  | ? | 3.6 | 2/6 | - | - | 54 | Grok 4.5 Medium |
-|  | ? | 3.6 | 2/6 | - | - | 54 | Grok 4.5 High |
-| 🟡 | ? | 3.6 | 2/6 | - | - | 55 | Grok 4.6 Low |
-| 🟡 | ? | 3.6 | 2/6 | - | - | 55 | Grok 4.6 Medium |
-| 🟡 | ? | 3.6 | 2/6 | - | - | 55 | Grok 4.6 High |
-| 🟡 | ? | 3.6 | 2/6 | - | - | 55 | Grok 4.6 XHigh |
-|  | ? | 3.6 | 2/6 | - | - | 62 | Grok 4.7 Low |
-|  | ? | 3.6 | 2/6 | - | - | 62 | Grok 4.7 Medium |
-|  | ? | 3.6 | 2/6 | - | - | 62 | Grok 4.7 High |
-|  | ? | 3.6 | 2/6 | - | - | 62 | Grok 4.7 XHigh |
-|  | ? | 3.9 | 1.5/7.5 | - | - | 128 | Gemini 3.6 Flash Minimal |
-|  | ? | 3.9 | 1.5/7.5 | - | - | 128 | Gemini 3.6 Flash Low |
-|  | ? | 3.9 | 1.5/7.5 | - | - | 128 | Gemini 3.6 Flash Medium |
-|  | ? | 3.9 | 1.5/7.5 | - | - | 128 | Gemini 3.6 Flash High |
-| 🔴 | ? | 4.4 | 2/8 | - | - | 80 | GPT-4.1 |
-| 🔴 | ? | 4.4 | 2/8 | - | - | 40 | o3 |
-| 🔴 | ? | 4.4 | 2/8 | - | - | 40 | o3 High Reasoning |
-| 🔴 | ? | 4.5 | 1.5/9 | - | - | 128 | Gemini 3.5 Flash Minimal |
-| 🔴 | ? | 4.5 | 1.5/9 | - | - | 128 | Gemini 3.5 Flash Low |
-| 🔴 | ? | 4.5 | 1.5/9 | - | - | 128 | Gemini 3.5 Flash Medium |
-| 🔴 | ? | 4.5 | 1.5/9 | - | - | 128 | Gemini 3.5 Flash High |
-| 🔴 | ? | 4.75 | 1.25/10 | - | - | - | GPT-5 Low Thinking |
-| 🔴 | ? | 4.75 | 1.25/10 | - | - | 75 | Gemini 2.5 Pro |
-| 🔴 | ? | 4.75 | 1.25/10 | - | - | - | GPT-5 Medium Thinking |
-| 🔴 | ? | 4.75 | 1.25/10 | - | - | - | GPT-5 High Thinking |
-| 🔴 | ? | 4.75 | 1.25/10 | - | - | - | GPT-5.1 No Thinking |
-| 🔴 | ? | 4.75 | 1.25/10 | - | - | - | GPT-5.1 Low Thinking |
-| 🔴 | ? | 4.75 | 1.25/10 | - | - | - | GPT-5.1 Medium Thinking |
-| 🔴 | ? | 4.75 | 1.25/10 | - | - | - | GPT-5.1 High Thinking |
-| 🔴 | ? | 5.2 | 2/10 | - | - | 94 | Claude Sonnet 5.5 Medium |
-| 🔴 | ? | 5.2 | 2/10 | - | - | 71 | Claude Sonnet 5 Low |
-| 🔴 | ? | 5.2 | 2/10 | - | - | 71 | Claude Sonnet 5 Medium |
-| 🔴 | ? | 5.2 | 2/10 | - | - | 71 | Claude Sonnet 5 High |
-| 🔴 | ? | 5.2 | 2/10 | - | - | 71 | Claude Sonnet 5 XHigh |
-| 🔴 | ? | 5.2 | 2/10 | - | - | 71 | Claude Sonnet 5 Max |
-| 🔴 | ? | 5.2 | 2/10 | - | - | 94 | Claude Sonnet 5.5 Low |
-| 🔴 | ? | 5.2 | 2/10 | - | - | 94 | Claude Sonnet 5.5 High |
-| 🔴 | ? | 5.2 | 2/10 | - | - | 94 | Claude Sonnet 5.5 XHigh |
-| 🔴 | ? | 5.2 | 2/10 | - | - | 94 | Claude Sonnet 5.5 Max |
-| 🔴 | ? | 5.5 | 2.5/10 | - | - | 60 | GPT-4o |
-| 🔴 | ? | 6 | 2/12 | - | - | 76 | Gemini 3.1 Pro Low Thinking |
-| 🔴 | ? | 6 | 2/12 | - | - | 76 | Gemini 3.1 Pro High Thinking |
-| 🔴 | ? | 6.65 | 1.75/14 | - | - | 50 | GPT-5.2 Low Thinking |
-| 🔴 | ? | 6.65 | 1.75/14 | - | - | 50 | GPT-5.2 Medium Thinking |
-| 🔴 | ? | 6.65 | 1.75/14 | - | - | 50 | GPT-5.2 No Thinking |
-| 🔴 | ? | 6.65 | 1.75/14 | - | - | 50 | GPT-5.2 High Thinking |
-| 🔴 | ? | 6.65 | 1.75/14 | - | - | 50 | GPT-5.2 XHigh Thinking |
-| 🔴 | ? | 6.65 | 1.75/14 | - | - | 51 | GPT-5.3-Codex Low |
-| 🔴 | ? | 6.65 | 1.75/14 | - | - | 51 | GPT-5.3-Codex Medium |
-| 🔴 | ? | 6.65 | 1.75/14 | - | - | 51 | GPT-5.3-Codex High |
-| 🔴 | ? | 6.65 | 1.75/14 | - | - | 51 | GPT-5.3-Codex X-High |
-| 🔴 | ? | 7.5 | 2.5/15 | - | - | 55 | GPT-5.4 No Thinking |
-| 🔴 | ? | 7.5 | 2.5/15 | - | - | 55 | GPT-5.4 Low Thinking |
-| 🔴 | ? | 7.5 | 2.5/15 | - | - | 55 | GPT-5.4 Medium Thinking |
-| 🔴 | ? | 7.5 | 2.5/15 | - | - | 55 | GPT-5.4 High Thinking |
-| 🔴 | ? | 7.5 | 2.5/15 | - | - | 55 | GPT-5.4 XHigh Thinking |
-| 🟢 | ? | 7.8 | 3/15 | - | - | 49 | Kimi K3 High |
-| 🟢 | ? | 7.8 | 3/15 | - | - | 49 | Kimi K3 Low |
-| 🟢 | ? | 7.8 | 3/15 | - | - | 49 | Kimi K3 Max |
-| 🔴 | ? | 7.8 | 3/15 | - | - | 45 | Claude Sonnet 4.6 |
-| 🔴 | ? | 7.8 | 3/15 | - | - | 45 | Claude Sonnet 4.6 Thinking |
-| 🔴 | ? | 7.8 | 3/15 | - | - | 45 | Claude Sonnet 4.6 1M |
-| 🔴 | ? | 7.8 | 3/15 | - | - | 45 | Claude Sonnet 4.6 Thinking 1M |
-| 🔴 | ? | 7.8 | 3/15 | - | - | 54 | xAI Grok-3 |
-| 🔴 | ? | 9.5 | 2.5/20 | - | - | - | GPT-5.1 No Thinking Fast |
-| 🔴 | ? | 9.5 | 2.5/20 | - | - | - | GPT-5.1 Low Thinking Fast |
-| 🔴 | ? | 9.5 | 2.5/20 | - | - | - | GPT-5.1 Medium Thinking Fast |
-| 🔴 | ? | 9.5 | 2.5/20 | - | - | - | GPT-5.1 High Thinking Fast |
-| 🔴 | ? | 10.4 | 4/20 | - | - | 76 | Claude Opus 5.5 Medium |
-| 🔴 | ? | 10.4 | 4/20 | - | - | 76 | Claude Opus 5.5 Low |
-| 🔴 | ? | 10.4 | 4/20 | - | - | 76 | Claude Opus 5.5 High |
-| 🔴 | ? | 10.4 | 4/20 | - | - | 76 | Claude Opus 5.5 XHigh |
-| 🔴 | ? | 10.4 | 4/20 | - | - | 76 | Claude Opus 5.5 Max |
-| 🔴 | ? | 13 | 5/25 | - | - | 56 | Claude Opus 4.7 Medium |
-| 🔴 | ? | 13 | 5/25 | - | - | 56 | Claude Opus 4.7 Low |
-| 🔴 | ? | 13 | 5/25 | - | - | 56 | Claude Opus 4.7 High |
-| 🔴 | ? | 13 | 5/25 | - | - | 56 | Claude Opus 4.7 XHigh |
-| 🔴 | ? | 13 | 5/25 | - | - | 56 | Claude Opus 4.7 Max |
-| 🔴 | ? | 13 | 5/25 | - | - | 76 | Claude Opus 4.8 Medium |
-| 🔴 | ? | 13 | 5/25 | - | - | 76 | Claude Opus 4.8 Low |
-| 🔴 | ? | 13 | 5/25 | - | - | 76 | Claude Opus 4.8 High |
-| 🔴 | ? | 13 | 5/25 | - | - | 76 | Claude Opus 4.8 XHigh |
-| 🔴 | ? | 13 | 5/25 | - | - | 76 | Claude Opus 4.8 Max |
-| 🔴 | ? | 13 | 5/25 | - | - | 70 | Claude Opus 5 Medium |
-| 🔴 | ? | 13 | 5/25 | - | - | 70 | Claude Opus 5 Low |
-| 🔴 | ? | 13 | 5/25 | - | - | 70 | Claude Opus 5 High |
-| 🔴 | ? | 13 | 5/25 | - | - | 70 | Claude Opus 5 XHigh |
-| 🔴 | ? | 13 | 5/25 | - | - | 70 | Claude Opus 5 Max |
-| 🔴 | ? | 13 | 5/25 | - | - | 40 | Claude Opus 4.6 |
-| 🔴 | ? | 13 | 5/25 | - | - | 40 | Claude Opus 4.6 Thinking |
-| 🔴 | ? | 13 | 5/25 | - | - | 40 | Claude Opus 4.6 1M |
-| 🔴 | ? | 13 | 5/25 | - | - | 40 | Claude Opus 4.6 Thinking 1M |
-| 🔴 | ? | 13 | 5/25 | - | - | 47 | Claude Opus 4.5 |
-| 🔴 | ? | 13 | 5/25 | - | - | 47 | Claude Opus 4.5 Thinking |
-| 🔴 | ? | 13.3 | 3.5/28 | - | - | 50 | GPT-5.2 Low Thinking Fast |
-| 🔴 | ? | 13.3 | 3.5/28 | - | - | 50 | GPT-5.2 Medium Thinking Fast |
-| 🔴 | ? | 13.3 | 3.5/28 | - | - | 50 | GPT-5.2 No Thinking Fast |
-| 🔴 | ? | 13.3 | 3.5/28 | - | - | 50 | GPT-5.2 High Thinking Fast |
-| 🔴 | ? | 13.3 | 3.5/28 | - | - | 50 | GPT-5.2 XHigh Thinking Fast |
-| 🔴 | ? | 13.3 | 3.5/28 | - | - | 51 | GPT-5.3-Codex Low Fast |
-| 🔴 | ? | 13.3 | 3.5/28 | - | - | 51 | GPT-5.3-Codex Medium Fast |
-| 🔴 | ? | 13.3 | 3.5/28 | - | - | 51 | GPT-5.3-Codex High Fast |
-| 🔴 | ? | 13.3 | 3.5/28 | - | - | 51 | GPT-5.3-Codex XHigh Fast |
-| 🔴 | ? | 15 | 5/30 | - | - | 57 | GPT-5.5 No Thinking |
-| 🔴 | ? | 15 | 5/30 | - | - | 57 | GPT-5.5 Low Thinking |
-| 🔴 | ? | 15 | 5/30 | - | - | 57 | GPT-5.5 Medium Thinking |
-| 🔴 | ? | 15 | 5/30 | - | - | 57 | GPT-5.5 High Thinking |
-| 🔴 | ? | 15 | 5/30 | - | - | 57 | GPT-5.5 XHigh Thinking |
-| 🔴 | ? | 15 | 5/30 | - | - | 55 | GPT-5.4 No Thinking Fast |
-| 🔴 | ? | 15 | 5/30 | - | - | 55 | GPT-5.4 Low Thinking Fast |
-| 🔴 | ? | 15 | 5/30 | - | - | 55 | GPT-5.4 Medium Thinking Fast |
-| 🔴 | ? | 15 | 5/30 | - | - | 55 | GPT-5.4 High Thinking Fast |
-| 🔴 | ? | 15 | 5/30 | - | - | 55 | GPT-5.4 XHigh Thinking Fast |
-| 🔴 | ? | 20.8 | 8/40 | - | - | 76 | Claude Opus 5.5 Low Fast |
-| 🔴 | ? | 20.8 | 8/40 | - | - | 76 | Claude Opus 5.5 Medium Fast |
-| 🔴 | ? | 20.8 | 8/40 | - | - | 76 | Claude Opus 5.5 High Fast |
-| 🔴 | ? | 20.8 | 8/40 | - | - | 76 | Claude Opus 5.5 XHigh Fast |
-| 🔴 | ? | 20.8 | 8/40 | - | - | 76 | Claude Opus 5.5 Max Fast |
-| 🔴 | ? | 26 | 10/50 | - | - | 50 | Claude Fable 5.1 Medium |
-| 🔴 | ? | 26 | 10/50 | - | - | 76 | Claude Opus 4.8 Low Fast |
-| 🔴 | ? | 26 | 10/50 | - | - | 76 | Claude Opus 4.8 Medium Fast |
-| 🔴 | ? | 26 | 10/50 | - | - | 76 | Claude Opus 4.8 High Fast |
-| 🔴 | ? | 26 | 10/50 | - | - | 76 | Claude Opus 4.8 XHigh Fast |
-| 🔴 | ? | 26 | 10/50 | - | - | 76 | Claude Opus 4.8 Max Fast |
-| 🔴 | ? | 26 | 10/50 | - | - | 70 | Claude Opus 5 Low Fast |
-| 🔴 | ? | 26 | 10/50 | - | - | 70 | Claude Opus 5 Medium Fast |
-| 🔴 | ? | 26 | 10/50 | - | - | 70 | Claude Opus 5 High Fast |
-| 🔴 | ? | 26 | 10/50 | - | - | 70 | Claude Opus 5 XHigh Fast |
-| 🔴 | ? | 26 | 10/50 | - | - | 70 | Claude Opus 5 Max Fast |
-| 🔴 | ? | 26 | 10/50 | - | - | 50 | Claude Fable 5 Low |
-| 🔴 | ? | 26 | 10/50 | - | - | 50 | Claude Fable 5 Medium |
-| 🔴 | ? | 26 | 10/50 | - | - | 50 | Claude Fable 5 High |
-| 🔴 | ? | 26 | 10/50 | - | - | 50 | Claude Fable 5 XHigh |
-| 🔴 | ? | 26 | 10/50 | - | - | 50 | Claude Fable 5 Max |
-| 🔴 | ? | 26 | 10/50 | - | - | 50 | Claude Fable 5.1 Low |
-| 🔴 | ? | 26 | 10/50 | - | - | 50 | Claude Fable 5.1 High |
-| 🔴 | ? | 26 | 10/50 | - | - | 50 | Claude Fable 5.1 XHigh |
-| 🔴 | ? | 26 | 10/50 | - | - | 50 | Claude Fable 5.1 Max |
-| 🔴 | ? | 37.5 | 12.5/75 | - | - | 57 | GPT-5.5 No Thinking Fast |
-| 🔴 | ? | 37.5 | 12.5/75 | - | - | 57 | GPT-5.5 Low Thinking Fast |
-| 🔴 | ? | 37.5 | 12.5/75 | - | - | 57 | GPT-5.5 Medium Thinking Fast |
-| 🔴 | ? | 37.5 | 12.5/75 | - | - | 57 | GPT-5.5 High Thinking Fast |
-| 🔴 | ? | 37.5 | 12.5/75 | - | - | 57 | GPT-5.5 XHigh Thinking Fast |
+| Tier | Score | Cost/1M | WS $/1M in/out | OR $/1M in/out | Ж | Age | TPS | Model |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 🟢 FREE | 52 | 0 | - | - | ∞ | new | 100 | SWE-2.1 |
+| 🟢 FREE | 52 | 0 | - | - | ∞ | new | 100 | SWE-2.1 Low |
+| 🟢 FREE | 52 | 0 | - | - | ∞ | new | 100 | SWE-2.1 Medium |
+| 🟢 FREE | 52 | 0 | - | - | ∞ | new | 100 | SWE-2.1 High |
+| 🟢 FREE | 52 | 0 | - | - | ∞ | new | 100 | SWE-2.1 XHigh |
+| 🟢 FREE | 52 | 0 | - | - | ∞ | new | 100 | SWE-2.1 Max |
+| 🟢 FREE | 47 | 0 | 1/5 | - | ∞ | fresh | 100 | SWE-2 Medium Ultrafast |
+| 🟢 FREE | 47 | 0 | 1/5 | - | ∞ | fresh | 100 | SWE-2 High Ultrafast |
+| 🟢 FREE | 47 | 0 | 1/5 | - | ∞ | fresh | 100 | SWE-2 Max Ultrafast |
+| 🟢 FREE | 45 | 0 | - | - | ∞ | fresh | 100 | SWE-2 Flash Medium |
+| 🟢 FREE | 45 | 0 | - | - | ∞ | fresh | 100 | SWE-2 Flash High |
+| 🟢 FREE | 45 | 0 | - | - | ∞ | fresh | 100 | SWE-2 Flash Max |
+| 🔴 | 51 | 5.2 | 2/10 | 2/10 | ж14 | fresh | - | Gemini 4 Argon Low |
+| 🔴 | 51 | 5.2 | 2/10 | 2/10 | ж14 | fresh | - | Gemini 4 Argon Medium |
+| 🔴 | 51 | 5.2 | 2/10 | 2/10 | ж14 | fresh | - | Gemini 4 Argon High |
+| 🟢 PROMO | 31 | 1.95 | 0.75/3.75 | 0.83/4.13 | ж16 | fresh | 77 | Gemini 3.8 Flash Medium |
+| 🟢 PROMO | 31 | 1.95 | 0.75/3.75 | 0.83/4.13 | ж16 | fresh | 77 | Gemini 3.7 Flash Low |
+| 🟢 PROMO | 31 | 1.95 | 0.75/3.75 | 0.83/4.13 | ж16 | fresh | 77 | Gemini 3.7 Flash Medium |
+| 🟢 PROMO | 31 | 1.95 | 0.75/3.75 | 0.83/4.13 | ж16 | fresh | 77 | Gemini 3.7 Flash High |
+| 🟢 PROMO | 31 | 1.95 | 0.75/3.75 | 0.83/4.13 | ж16 | fresh | 77 | Gemini 3.8 Flash Low |
+| 🟢 PROMO | 31 | 1.95 | 0.75/3.75 | 0.83/4.13 | ж16 | fresh | 77 | Gemini 3.8 Flash High |
+| 🔴 | 65 | 20.8 | 8/40 | 8/40 | ж14 | new | - | Claude Fable 5.2 Medium |
+| 🔴 | 65 | 20.8 | 8/40 | 8/40 | ж14 | new | - | Claude Fable 5.2 Low |
+| 🔴 | 65 | 20.8 | 8/40 | 8/40 | ж14 | new | - | Claude Fable 5.2 High |
+| 🔴 | 65 | 20.8 | 8/40 | 8/40 | ж14 | new | - | Claude Fable 5.2 XHigh |
+| 🔴 | 65 | 20.8 | 8/40 | 8/40 | ж14 | new | - | Claude Fable 5.2 Max |
+| 🔴 | 65 | 41.6 | 16/80 | 8/40 | ж7 | new | - | Claude Fable 5.2 Low Fast |
+| 🔴 | 65 | 41.6 | 16/80 | 8/40 | ж7 | new | - | Claude Fable 5.2 Medium Fast |
+| 🔴 | 65 | 41.6 | 16/80 | 8/40 | ж7 | new | - | Claude Fable 5.2 High Fast |
+| 🔴 | 65 | 41.6 | 16/80 | 8/40 | ж7 | new | - | Claude Fable 5.2 XHigh Fast |
+| 🔴 | 65 | 41.6 | 16/80 | 8/40 | ж7 | new | - | Claude Fable 5.2 Max Fast |
+| 🔴 | 62 | 7.8 | 3/15 | 3/15 | ж14 | new | - | Gemini 4 Neon Low |
+| 🔴 | 62 | 7.8 | 3/15 | 3/15 | ж14 | new | - | Gemini 4 Neon Medium |
+| 🔴 | 62 | 7.8 | 3/15 | 3/15 | ж14 | new | - | Gemini 4 Neon High |
+| 🔴 | 62 | 7.8 | 3/15 | 3/15 | ж14 | new | - | Gemini 4 Neon XHigh |
+| 🔴 | 60 | 5.2 | 2/10 | 2/10 | ж14 | new | - | Gemini 4 Carbon Medium |
+| 🔴 | 60 | 5.2 | 2/10 | 2/10 | ж14 | new | - | Gemini 4 Carbon Low |
+| 🔴 | 60 | 5.2 | 2/10 | 2/10 | ж14 | new | - | Gemini 4 Carbon High |
+| 🔴 | 59 | 10.4 | 4/20 | 4/20 | ж14 | fresh | 76 | Claude Opus 5.5 Medium |
+| 🔴 | 59 | 10.4 | 4/20 | 4/20 | ж14 | fresh | 76 | Claude Opus 5.5 Low |
+| 🔴 | 59 | 10.4 | 4/20 | 4/20 | ж14 | fresh | 76 | Claude Opus 5.5 High |
+| 🔴 | 59 | 10.4 | 4/20 | 4/20 | ж14 | fresh | 76 | Claude Opus 5.5 XHigh |
+| 🔴 | 59 | 10.4 | 4/20 | 4/20 | ж14 | fresh | 76 | Claude Opus 5.5 Max |
+| 🔴 | 59 | 20.8 | 8/40 | 4/20 | ж7 | fresh | 76 | Claude Opus 5.5 Low Fast |
+| 🔴 | 59 | 20.8 | 8/40 | 4/20 | ж7 | fresh | 76 | Claude Opus 5.5 Medium Fast |
+| 🔴 | 59 | 20.8 | 8/40 | 4/20 | ж7 | fresh | 76 | Claude Opus 5.5 High Fast |
+| 🔴 | 59 | 20.8 | 8/40 | 4/20 | ж7 | fresh | 76 | Claude Opus 5.5 XHigh Fast |
+| 🔴 | 59 | 20.8 | 8/40 | 4/20 | ж7 | fresh | 76 | Claude Opus 5.5 Max Fast |
+| 🔴 | 55 | 5.2 | 2/10 | 2/10 | ж14 | fresh | 94 | Claude Sonnet 5.5 Medium |
+| 🔴 | 55 | 5.2 | 2/10 | 2/10 | ж14 | fresh | 94 | Claude Sonnet 5.5 Low |
+| 🔴 | 55 | 5.2 | 2/10 | 2/10 | ж14 | fresh | 94 | Claude Sonnet 5.5 High |
+| 🔴 | 55 | 5.2 | 2/10 | 2/10 | ж14 | fresh | 94 | Claude Sonnet 5.5 XHigh |
+| 🔴 | 55 | 5.2 | 2/10 | 2/10 | ж14 | fresh | 94 | Claude Sonnet 5.5 Max |
+|  | 54 | 3.9 | 1.5/7.5 | 1.5/7.5 | ж14 | new | - | Gemini 4 Hydrogen Low |
+|  | 54 | 3.9 | 1.5/7.5 | 1.5/7.5 | ж14 | new | - | Gemini 4 Hydrogen Medium |
+|  | 54 | 3.9 | 1.5/7.5 | 1.5/7.5 | ж14 | new | - | Gemini 4 Hydrogen High |
+|  | 54 | 3.9 | 1.5/7.5 | 1.5/7.5 | ж14 | new | - | Gemini 4 Hydrogen XHigh |
+| 🔴 | 50 | 26 | 10/50 | 10/50 | ж14 | fresh | 50 | Claude Fable 5 Low |
+| 🔴 | 50 | 26 | 10/50 | 10/50 | ж14 | fresh | 50 | Claude Fable 5 Medium |
+| 🔴 | 50 | 26 | 10/50 | 10/50 | ж14 | fresh | 50 | Claude Fable 5 High |
+| 🔴 | 50 | 26 | 10/50 | 10/50 | ж14 | fresh | 50 | Claude Fable 5 XHigh |
+| 🔴 | 50 | 26 | 10/50 | 10/50 | ж14 | fresh | 50 | Claude Fable 5 Max |
+| 🔴 | 50 | 26 | 10/50 | 10/50 | ж14 | fresh | 50 | Claude Fable 5.1 Low |
+| 🔴 | 50 | 26 | 10/50 | 10/50 | ж14 | fresh | 50 | Claude Fable 5.1 Medium |
+| 🔴 | 50 | 26 | 10/50 | 10/50 | ж14 | fresh | 50 | Claude Fable 5.1 High |
+| 🔴 | 50 | 26 | 10/50 | 10/50 | ж14 | fresh | 50 | Claude Fable 5.1 XHigh |
+| 🔴 | 50 | 26 | 10/50 | 10/50 | ж14 | fresh | 50 | Claude Fable 5.1 Max |
+|  | 50 | ? | - | - | ? | fresh | 100 | SWE-2 High |
+|  | 50 | ? | - | - | ? | fresh | 100 | SWE-2 Medium |
+|  | 50 | ? | - | - | ? | fresh | 100 | SWE-2 Max |
+| 🔴 | 49 | 13 | 5/25 | - | ? | new | 100 | SWE-2.1 Ultrafast Low |
+| 🔴 | 49 | 13 | 5/25 | - | ? | new | 100 | SWE-2.1 Ultrafast Medium |
+| 🔴 | 49 | 13 | 5/25 | - | ? | new | 100 | SWE-2.1 Ultrafast |
+| 🔴 | 49 | 13 | 5/25 | - | ? | new | 100 | SWE-2.1 Ultrafast High |
+| 🔴 | 49 | 13 | 5/25 | - | ? | new | 100 | SWE-2.1 Ultrafast XHigh |
+| 🔴 | 49 | 13 | 5/25 | - | ? | new | 100 | SWE-2.1 Ultrafast Max |
+| 🟢 | 47 | 5.2 | 2/10 | 0.24/8.4 | ж10 | fresh | - | Kimi K3.1 Pro Max |
+| 🟢 | 47 | 5.2 | 2/10 | 0.24/8.4 | ж10 | fresh | - | Kimi K3.1 Pro Low |
+| 🟢 | 47 | 5.2 | 2/10 | 0.24/8.4 | ж10 | fresh | - | Kimi K3.1 Pro Medium |
+| 🟢 | 47 | 5.2 | 2/10 | 0.24/8.4 | ж10 | fresh | - | Kimi K3.1 Pro High |
+| 🔴 | 44 | 13 | 5/25 | 5/25 | ж14 | fresh | 70 | Claude Opus 5 Medium |
+| 🔴 | 44 | 13 | 5/25 | 5/25 | ж14 | fresh | 70 | Claude Opus 5 Low |
+| 🔴 | 44 | 13 | 5/25 | 5/25 | ж14 | fresh | 70 | Claude Opus 5 High |
+| 🔴 | 44 | 13 | 5/25 | 5/25 | ж14 | fresh | 70 | Claude Opus 5 XHigh |
+| 🔴 | 44 | 13 | 5/25 | 5/25 | ж14 | fresh | 70 | Claude Opus 5 Max |
+| 🔴 | 44 | 26 | 10/50 | 5/25 | ж7 | fresh | 70 | Claude Opus 5 Low Fast |
+| 🔴 | 44 | 26 | 10/50 | 5/25 | ж7 | fresh | 70 | Claude Opus 5 Medium Fast |
+| 🔴 | 44 | 26 | 10/50 | 5/25 | ж7 | fresh | 70 | Claude Opus 5 High Fast |
+| 🔴 | 44 | 26 | 10/50 | 5/25 | ж7 | fresh | 70 | Claude Opus 5 XHigh Fast |
+| 🔴 | 44 | 26 | 10/50 | 5/25 | ж7 | fresh | 70 | Claude Opus 5 Max Fast |
+| 🔴 | 44 | 10.4 | 4/20 | 4/20 | ж14 | fresh | - | Muse Wonder Minimal |
+| 🔴 | 44 | 10.4 | 4/20 | 4/20 | ж14 | fresh | - | Muse Wonder Low |
+| 🔴 | 44 | 10.4 | 4/20 | 4/20 | ж14 | fresh | - | Muse Wonder Medium |
+| 🔴 | 44 | 10.4 | 4/20 | 4/20 | ж14 | fresh | - | Muse Wonder High |
+| 🔴 | 44 | 10.4 | 4/20 | 4/20 | ж14 | fresh | - | Muse Wonder XHigh |
+| 🔴 | 44 | 10.4 | 4/20 | 4/20 | ж14 | fresh | - | Muse Wonder Max |
+|  | 43 | 2.6 | 1/5 | - | ? | fresh | 100 | SWE-2 Flash Medium Ultrafast |
+|  | 43 | 2.6 | 1/5 | - | ? | fresh | 100 | SWE-2 Flash High Ultrafast |
+|  | 43 | 2.6 | 1/5 | - | ? | fresh | 100 | SWE-2 Flash Max Ultrafast |
+|  | 42 | 1.3 | 0.5/2.5 | - | ? | aging | 100 | SWE-1.7 Max |
+|  | 42 | 1.3 | 0.5/2.5 | - | ? | aging | 100 | SWE-1.7 Medium |
+|  | 37 | 0.26 | 0.1/0.5 | 0.1/0.5 | ж14 | fresh | 150 | Claude Haiku 5.5 Low |
+|  | 37 | 0.26 | 0.1/0.5 | 0.1/0.5 | ж14 | fresh | 150 | Claude Haiku 5.5 Medium |
+|  | 37 | 0.26 | 0.1/0.5 | 0.1/0.5 | ж14 | fresh | 150 | Claude Haiku 5.5 High |
+|  | 37 | 0.26 | 0.1/0.5 | 0.1/0.5 | ж14 | fresh | 150 | Claude Haiku 5.5 XHigh |
+|  | 37 | 0.26 | 0.1/0.5 | 0.1/0.5 | ж14 | fresh | 150 | Claude Haiku 5.5 Max |
+|  | 35 | 3.6 | 2/6 | 2/6 | ж14 | fresh | 62 | Grok 4.7 Low |
+|  | 35 | 3.6 | 2/6 | 2/6 | ж14 | fresh | 62 | Grok 4.7 Medium |
+|  | 35 | 3.6 | 2/6 | 2/6 | ж14 | fresh | 62 | Grok 4.7 High |
+|  | 35 | 3.6 | 2/6 | 2/6 | ж14 | fresh | 62 | Grok 4.7 XHigh |
+|  | 33 | 1.3 | 0.5/2.5 | - | ? | aging | 100 | SWE-1.6 |
+|  | 32 | 0.4 | 0.22/0.66 | 0.15/0.6 | ж12 | fresh | - | DeepSeek V4.1 Flash None |
+|  | 32 | 0.4 | 0.22/0.66 | 0.15/0.6 | ж12 | fresh | - | DeepSeek V4.1 Flash Low |
+|  | 32 | 0.4 | 0.22/0.66 | 0.15/0.6 | ж12 | fresh | - | DeepSeek V4.1 Flash High |
+|  | 32 | 0.4 | 0.22/0.66 | 0.15/0.6 | ж12 | fresh | - | DeepSeek V4.1 Flash Max |
+| 🟢 | 32 | 2.6 | 1.4/4.4 | 0.07/1.4 | ж3 | fresh | 85 | GLM-5.3 Low |
+| 🟢 | 32 | 2.6 | 1.4/4.4 | 0.07/1.4 | ж3 | fresh | 85 | GLM-5.3 High |
+| 🟢 | 32 | 2.6 | 1.4/4.4 | 0.07/1.4 | ж3 | fresh | 85 | GLM-5.3 Max |
+| 🟡 | 31 | 3.6 | 2/6 | 2/6 | ж14 | fresh | 55 | Grok 4.6 Low |
+| 🟡 | 31 | 3.6 | 2/6 | 2/6 | ж14 | fresh | 55 | Grok 4.6 Medium |
+| 🟡 | 31 | 3.6 | 2/6 | 2/6 | ж14 | fresh | 55 | Grok 4.6 High |
+| 🟡 | 31 | 3.6 | 2/6 | 2/6 | ж14 | fresh | 55 | Grok 4.6 XHigh |
+| 🟢 | 28 | 0.29 | 0.15/0.5 | 0.15/0.5 | ж14 | fresh | 67 | GLM-5.3 Flash Low |
+| 🟢 | 28 | 0.29 | 0.15/0.5 | 0.15/0.5 | ж14 | fresh | 67 | GLM-5.3 Flash High |
+| 🟢 | 28 | 0.29 | 0.15/0.5 | 0.15/0.5 | ж14 | fresh | 67 | GLM-5.3 Flash Max |
+|  | 23 | 2.38 | 1.32/3.96 | 0.1/5 | ж13 | fresh | 42 | DeepSeek V4 Pro High |
+|  | 23 | 2.38 | 1.32/3.96 | 0.1/5 | ж13 | fresh | 42 | DeepSeek V4 Pro Max |
+| 🟢 | 17 | 7.8 | 3/15 | 0.19/16 | ж12 | fresh | 49 | Kimi K3 Low |
+| 🟢 | 17 | 7.8 | 3/15 | 0.19/16 | ж12 | fresh | 49 | Kimi K3 High |
+| 🟢 | 17 | 7.8 | 3/15 | 0.19/16 | ж12 | fresh | 49 | Kimi K3 Max |
+|  | 14 | 0.32 | 0.2/0.5 | 0.15/0.45 | ж12 | fresh | - | Nemotron 3.5 Super None |
+|  | 14 | 0.32 | 0.2/0.5 | 0.15/0.45 | ж12 | fresh | - | Nemotron 3.5 Super Medium |
+|  | 14 | 0.32 | 0.2/0.5 | 0.15/0.45 | ж12 | fresh | - | Nemotron 3.5 Super High |
+|  | 12 | 1.32 | 0.6/2.4 | 0.5/2.2 | ж13 | fresh | 59 | Nemotron 3 Ultra None |
+|  | 12 | 1.32 | 0.6/2.4 | 0.5/2.2 | ж13 | fresh | 59 | Nemotron 3 Ultra Medium |
+|  | 12 | 1.32 | 0.6/2.4 | 0.5/2.2 | ж13 | fresh | 59 | Nemotron 3 Ultra High |
+|  | 6 | 0.11 | 0.05/0.2 | 0.05/0.2 | ж14 | fresh | - | Nemotron 3.5 Lightning None |
+|  | 6 | 0.11 | 0.05/0.2 | 0.05/0.2 | ж14 | fresh | - | Nemotron 3.5 Lightning High |
+|  | 4 | 0.33 | 0.15/0.6 | 0.05/0.25 | ж6 | aging | - | GPT-OSS 120B Medium Thinking |
+|  | ? | 0.2 | 0.14/0.28 | 0.05/0.27 | ж10 | fresh | 54 | DeepSeek V4 Flash High |
+|  | ? | 0.2 | 0.14/0.28 | 0.05/0.27 | ж10 | fresh | 54 | DeepSeek V4 Flash Max |
+|  | ? | 2.17 | 0.95/4 | 0.65/3.41 | ж12 | aging | 35 | Kimi K2.6 |
+|  | ? | 2.17 | 0.95/4 | 0.6/3 | ж10 | fresh | 39 | Kimi K2.7 |
+| 🟡 | ? | 2.25 | 0.75/4.5 | 0.75/4.5 | ж14 | aging | 83 | GPT-5.4 Mini Low Thinking |
+| 🟡 | ? | 2.25 | 0.75/4.5 | 0.75/4.5 | ж14 | aging | 83 | GPT-5.4 Mini Medium Thinking |
+| 🟡 | ? | 2.25 | 0.75/4.5 | 0.75/4.5 | ж14 | aging | 83 | GPT-5.4 Mini High Thinking |
+| 🟡 | ? | 2.25 | 0.75/4.5 | 0.75/4.5 | ж14 | aging | 83 | GPT-5.4 Mini XHigh Thinking |
+|  | ? | 2.6 | 1.4/4.4 | 0.62/2.42 | ж7 | fresh | 66 | GLM-5.2 High |
+|  | ? | 2.6 | 1.4/4.4 | 0.62/2.42 | ж7 | fresh | 66 | GLM-5.2 Max |
+|  | ? | 2.6 | 1.4/4.4 | 0.62/2.42 | ж7 | fresh | 66 | GLM-5.2 High 1M |
+|  | ? | 2.6 | 1.4/4.4 | 0.62/2.42 | ж7 | fresh | 66 | GLM-5.2 Max 1M |
+|  | ? | 2.6 | 1.4/4.4 | 0.62/2.42 | ж7 | fresh | 66 | GLM-5.2 No Thinking |
+|  | ? | 2.6 | 1.4/4.4 | 0.62/2.42 | ж7 | fresh | 66 | GLM-5.2 No Thinking 1M |
+|  | ? | 3.9 | 1.5/7.5 | 1.5/9 | ж17 | aging | 128 | Gemini 3.6 Flash Minimal |
+|  | ? | 3.9 | 1.5/7.5 | 1.5/9 | ж17 | aging | 128 | Gemini 3.6 Flash Low |
+|  | ? | 3.9 | 1.5/7.5 | 1.5/9 | ж17 | aging | 128 | Gemini 3.6 Flash Medium |
+|  | ? | 3.9 | 1.5/7.5 | 1.5/9 | ж17 | aging | 128 | Gemini 3.6 Flash High |
+| 🔴 | ? | 4.5 | 1.5/9 | 1.5/9 | ж14 | aging | 128 | Gemini 3.5 Flash Minimal |
+| 🔴 | ? | 4.5 | 1.5/9 | 1.5/9 | ж14 | aging | 128 | Gemini 3.5 Flash Low |
+| 🔴 | ? | 4.5 | 1.5/9 | 1.5/9 | ж14 | aging | 128 | Gemini 3.5 Flash Medium |
+| 🔴 | ? | 4.5 | 1.5/9 | 1.5/9 | ж14 | aging | 128 | Gemini 3.5 Flash High |
+| 🔴 | ? | 5.2 | 2/10 | 2/10 | ж14 | fresh | 71 | Claude Sonnet 5 Low |
+| 🔴 | ? | 5.2 | 2/10 | 2/10 | ж14 | fresh | 71 | Claude Sonnet 5 Medium |
+| 🔴 | ? | 5.2 | 2/10 | 2/10 | ж14 | fresh | 71 | Claude Sonnet 5 High |
+| 🔴 | ? | 5.2 | 2/10 | 2/10 | ж14 | fresh | 71 | Claude Sonnet 5 XHigh |
+| 🔴 | ? | 5.2 | 2/10 | 2/10 | ж14 | fresh | 71 | Claude Sonnet 5 Max |
+| 🔴 | ? | 7.5 | 2.5/15 | 2.5/15 | ж14 | aging | 55 | GPT-5.4 No Thinking |
+| 🔴 | ? | 7.5 | 2.5/15 | 2.5/15 | ж14 | aging | 55 | GPT-5.4 Low Thinking |
+| 🔴 | ? | 7.5 | 2.5/15 | 2.5/15 | ж14 | aging | 55 | GPT-5.4 Medium Thinking |
+| 🔴 | ? | 7.5 | 2.5/15 | 2.5/15 | ж14 | aging | 55 | GPT-5.4 High Thinking |
+| 🔴 | ? | 7.5 | 2.5/15 | 2.5/15 | ж14 | aging | 55 | GPT-5.4 XHigh Thinking |
+| 🔴 | ? | 7.8 | 3/15 | 3/15 | ж14 | aging | 45 | Claude Sonnet 4.6 |
+| 🔴 | ? | 7.8 | 3/15 | 3/15 | ж14 | aging | 45 | Claude Sonnet 4.6 Thinking |
+| 🔴 | ? | 7.8 | 3/15 | 3/15 | ж14 | aging | 45 | Claude Sonnet 4.6 1M |
+| 🔴 | ? | 7.8 | 3/15 | 3/15 | ж14 | aging | 45 | Claude Sonnet 4.6 Thinking 1M |
+| 🔴 | ? | 13 | 5/25 | 5/25 | ж14 | aging | 56 | Claude Opus 4.7 Medium |
+| 🔴 | ? | 13 | 5/25 | 5/25 | ж14 | aging | 56 | Claude Opus 4.7 Low |
+| 🔴 | ? | 13 | 5/25 | 5/25 | ж14 | aging | 56 | Claude Opus 4.7 High |
+| 🔴 | ? | 13 | 5/25 | 5/25 | ж14 | aging | 56 | Claude Opus 4.7 XHigh |
+| 🔴 | ? | 13 | 5/25 | 5/25 | ж14 | aging | 56 | Claude Opus 4.7 Max |
+| 🔴 | ? | 13 | 5/25 | 5/25 | ж14 | aging | 76 | Claude Opus 4.8 Medium |
+| 🔴 | ? | 13 | 5/25 | 5/25 | ж14 | aging | 76 | Claude Opus 4.8 Low |
+| 🔴 | ? | 13 | 5/25 | 5/25 | ж14 | aging | 76 | Claude Opus 4.8 High |
+| 🔴 | ? | 13 | 5/25 | 5/25 | ж14 | aging | 76 | Claude Opus 4.8 XHigh |
+| 🔴 | ? | 13 | 5/25 | 5/25 | ж14 | aging | 76 | Claude Opus 4.8 Max |
+| 🔴 | ? | 13 | 5/25 | 5/25 | ж14 | aging | 40 | Claude Opus 4.6 |
+| 🔴 | ? | 13 | 5/25 | 5/25 | ж14 | aging | 40 | Claude Opus 4.6 Thinking |
+| 🔴 | ? | 13 | 5/25 | 5/25 | ж14 | aging | 40 | Claude Opus 4.6 1M |
+| 🔴 | ? | 13 | 5/25 | 5/25 | ж14 | aging | 40 | Claude Opus 4.6 Thinking 1M |
+| 🔴 | ? | 15 | 5/30 | 5/30 | ж14 | aging | 57 | GPT-5.5 No Thinking |
+| 🔴 | ? | 15 | 5/30 | 5/30 | ж14 | aging | 57 | GPT-5.5 Low Thinking |
+| 🔴 | ? | 15 | 5/30 | 5/30 | ж14 | aging | 57 | GPT-5.5 Medium Thinking |
+| 🔴 | ? | 15 | 5/30 | 5/30 | ж14 | aging | 57 | GPT-5.5 High Thinking |
+| 🔴 | ? | 15 | 5/30 | 5/30 | ж14 | aging | 57 | GPT-5.5 XHigh Thinking |
+| 🔴 | ? | 15 | 5/30 | 2.5/15 | ж7 | aging | 55 | GPT-5.4 No Thinking Fast |
+| 🔴 | ? | 15 | 5/30 | 2.5/15 | ж7 | aging | 55 | GPT-5.4 Low Thinking Fast |
+| 🔴 | ? | 15 | 5/30 | 2.5/15 | ж7 | aging | 55 | GPT-5.4 Medium Thinking Fast |
+| 🔴 | ? | 15 | 5/30 | 2.5/15 | ж7 | aging | 55 | GPT-5.4 High Thinking Fast |
+| 🔴 | ? | 15 | 5/30 | 2.5/15 | ж7 | aging | 55 | GPT-5.4 XHigh Thinking Fast |
+| 🔴 | ? | 26 | 10/50 | 5/25 | ж7 | aging | 76 | Claude Opus 4.8 Low Fast |
+| 🔴 | ? | 26 | 10/50 | 5/25 | ж7 | aging | 76 | Claude Opus 4.8 Medium Fast |
+| 🔴 | ? | 26 | 10/50 | 5/25 | ж7 | aging | 76 | Claude Opus 4.8 High Fast |
+| 🔴 | ? | 26 | 10/50 | 5/25 | ж7 | aging | 76 | Claude Opus 4.8 XHigh Fast |
+| 🔴 | ? | 26 | 10/50 | 5/25 | ж7 | aging | 76 | Claude Opus 4.8 Max Fast |
+| 🔴 | ? | 37.5 | 12.5/75 | 5/30 | ж6 | aging | 57 | GPT-5.5 No Thinking Fast |
+| 🔴 | ? | 37.5 | 12.5/75 | 5/30 | ж6 | aging | 57 | GPT-5.5 Low Thinking Fast |
+| 🔴 | ? | 37.5 | 12.5/75 | 5/30 | ж6 | aging | 57 | GPT-5.5 Medium Thinking Fast |
+| 🔴 | ? | 37.5 | 12.5/75 | 5/30 | ж6 | aging | 57 | GPT-5.5 High Thinking Fast |
+| 🔴 | ? | 37.5 | 12.5/75 | 5/30 | ж6 | aging | 57 | GPT-5.5 XHigh Thinking Fast |
 
-**Cost/1M** — смешанная цена 0.6·input + 0.4·output $/1M; именно её квота и биллит с марта 2026 (токены, не промпты).
-**Маркеры** — 🟢 бесплатно/промо или «бери смело»-семейства (GLM-5.3, Kimi K3), 🟡 мощные по разумной цене (score ≥70 или вручную выбранные семейства), 🔴 >$4/1M blended (денежная яма).
-**Score** — индекс coding/intelligence от Artificial Analysis через OpenRouter (0-100).
-**FREE** — бесплатное промо, как его подаёт Windsurf (линейка SWE). **PROMO** — скидочное окно, тарификация по токенам сохраняется.
-**WS $/1M** — цены Windsurf Extra-Usage; **OR $/1M** — ориентир OpenRouter. Оценки SWE — ручные.
-**Age** — дата релиза из OpenRouter: new <1мес, fresh <6мес, aging <18мес, old ≥18мес.
+**Cost/1M** — смешанная цена 0.6·input + 0.4·output $/1M; именно её квота и биллит с марта 2026 (токены, не промпты).  
+**Ж** — жир-коэффициент: сколько реального OpenRouter-компьюта покупает каждый $1 подписки при полном выжигании квоты (Pro ≈ ×14.5 ÷ наценка). Ж ≥ 10 → жги смело; Ж < 1 → прямой OpenRouter выгоднее подписки.  
+**Score** — индекс coding/intelligence от Artificial Analysis через OpenRouter (0-100).  
+**FREE** — бесплатное промо, как его подаёт Windsurf (линейка SWE). **PROMO** — скидочное окно, тарификация по токенам сохраняется.  
+**WS $/1M** — цены Windsurf Extra-Usage; **OR $/1M** — ориентир OpenRouter. Оценки SWE — ручные.  
+**Age** — дата релиза из OpenRouter: new <1мес, fresh <6мес, aging <18мес, old ≥18мес.  
 **TPS** — медиана скорости генерации (токенов/сек) по провайдерам OpenRouter (снапшот speeds.json).

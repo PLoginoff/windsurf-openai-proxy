@@ -71,7 +71,7 @@ export function stripCostAnnotation(s: string): string {
     // current format: "Name ★76 ж29 $" — tier after rank and fat coefficient
     .replace(/\s+\${1,3}\s*$/, "")
     .replace(/\s+(free|promo|unknown)\s*$/, "")
-    .replace(/\s+ж[\d∞]+\s*$/, "")                           // fat coefficient " ж29" / " ж∞"
+    .replace(/\s+ж[\d.∞]+\s*$/, "")                          // fat coefficient " ж29" / " ж∞"
     // legacy parenthesized format: "Name ($)" / "Name ★76 ($)"
     .replace(/\s*\(\${1,3}\)\s*$/, "")
     .replace(/\s*\((free|promo|unknown|plan|included)\)\s*$/, "")

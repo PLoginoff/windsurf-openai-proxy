@@ -42,6 +42,7 @@ const WINDSURF_TO_OR: Record<string, string> = {
   "claude-opus-5-5": "anthropic/claude-opus-5.5",
   "claude-sonnet-5-5": "anthropic/claude-sonnet-5.5",
   "claude-haiku-5-5": "anthropic/claude-haiku-5.5",
+  "claude-fable-5-2": "anthropic/claude-fable-5.2",
   "claude-fable-5-1": "anthropic/claude-fable-5.1",
   "claude-5-fable": "anthropic/claude-fable-5.1",
   "claude-opus-5": "anthropic/claude-opus-5",
@@ -53,13 +54,25 @@ const WINDSURF_TO_OR: Record<string, string> = {
   "claude-opus-4-5": "anthropic/claude-opus-4.5",
   "claude-4-5-opus": "anthropic/claude-opus-4.5", // legacy MODEL_CLAUDE_4_5_OPUS(_THINKING)
   // OpenAI
+  "gpt-6-2-astra": "openai/gpt-6.2-astra",
+  "gpt-6-2-sol": "openai/gpt-6.2-sol",
+  "gpt-6-1-sol": "openai/gpt-6.1-sol",
+  "gpt-6-1-terra": "openai/gpt-6.1-terra",
+  "gpt-6-astra": "openai/gpt-6-astra",
+  "gpt-6-sol": "openai/gpt-6-sol",
+  "gpt-6-luna": "openai/gpt-6-luna",
   "gpt-5-5": "openai/gpt-5.5",
   "gpt-5-4-mini": "openai/gpt-5.4-mini",
   "gpt-5-4": "openai/gpt-5.4",
   "gpt-5-3-codex": "openai/gpt-5.3-codex",
   "gpt-5-2-codex": "openai/gpt-5.2-codex",
   "gpt-5-2": "openai/gpt-5.2", // legacy MODEL_GPT_5_2_*
+  "gpt-oss-120b": "openai/gpt-oss-120b",
   // Google
+  "gemini-4-neon": "google/gemini-4-neon",
+  "gemini-4-carbon": "google/gemini-4-carbon",
+  "gemini-4-argon": "google/gemini-4-argon",
+  "gemini-4-hydrogen": "google/gemini-4-hydrogen",
   "gemini-3-8-flash": "google/gemini-3.8-flash",
   "gemini-3-7-flash": "google/gemini-3.8-flash", // closest tracked sibling
   "gemini-3-6-flash": "google/gemini-3.5-flash",
@@ -68,10 +81,11 @@ const WINDSURF_TO_OR: Record<string, string> = {
   "gemini-3-0-flash": "google/gemini-3-flash-preview", // legacy MODEL_GOOGLE_GEMINI_3_0_FLASH_*
   "google-gemini-3-0-flash": "google/gemini-3-flash-preview",
   "google-gemini-2-5-pro": "google/gemini-2.5-pro",
-  // Z.AI / Moonshot / xAI / DeepSeek / NVIDIA
+  // Z.AI / Moonshot / xAI / DeepSeek / NVIDIA / Meta
   "glm-5-3-flash": "z-ai/glm-5.3-flash",
   "glm-5-3": "z-ai/glm-5.3",
   "glm-5-2": "z-ai/glm-5.2",
+  "kimi-k3-1-pro": "moonshotai/kimi-k3.1-pro",
   "kimi-k3": "moonshotai/kimi-k3",
   "kimi-k2-6": "moonshotai/kimi-k2.6",
   "kimi-k2-7": "moonshotai/kimi-k2.7-code",
@@ -80,9 +94,13 @@ const WINDSURF_TO_OR: Record<string, string> = {
   "grok-4-7": "x-ai/grok-4.7",
   "xai-grok-3": "x-ai/grok-4.5", // legacy MODEL_XAI_GROK_3: not on OR, closest tracked
   "xai-grok-3-mini": "x-ai/grok-4.5",
-  "deepseek-v4-1-flash": "deepseek/deepseek-v4.1-flash",
+  "muse-wonder-1-0": "meta/muse-wonder",
+  "deepseek-v4-1-flash-1017": "deepseek/deepseek-v4.1-flash-1017",
+  "deepseek-v4-1-flash": "deepseek/deepseek-v4.1-flash-1017",
   "deepseek-v4-flash": "deepseek/deepseek-v4-flash-0731",
   "deepseek-v4-pro": "deepseek/deepseek-v4-pro-0813",
+  "nemotron-3-5-super": "nvidia/nemotron-3.5-super-vl",
+  "nemotron-3-5-lightning": "nvidia/nemotron-3.5-lightning",
   "nemotron-3-ultra": "nvidia/nemotron-3-ultra-550b-a55b",
   // OpenAI legacy (MODEL_CHAT_O3*, MODEL_CHAT_GPT_4*, gpt-4.1)
   "chat-o3": "openai/o3",
@@ -172,8 +190,13 @@ export async function lookupOrInfo(uid: string): Promise<OrModelInfo | null> {
 // ----------------------------------------------------------------------------
 
 const MANUAL_CREATED: Record<string, number> = {
-  "swe-2": Math.floor(new Date("2026-08-25").getTime() / 1000),   // fresh (~7wk)
-  "swe-1-7": Math.floor(new Date("2026-03-15").getTime() / 1000), // aging
+  "swe-2-1": Math.floor(new Date("2026-11-01").getTime() / 1000),
+  "swe-2-1-lightning": Math.floor(new Date("2026-11-01").getTime() / 1000),
+  "swe-2": Math.floor(new Date("2026-08-25").getTime() / 1000),
+  "swe-2-lightning": Math.floor(new Date("2026-08-25").getTime() / 1000),
+  "swe-2-flash": Math.floor(new Date("2026-10-15").getTime() / 1000),
+  "swe-2-flash-lightning": Math.floor(new Date("2026-10-15").getTime() / 1000),
+  "swe-1-7": Math.floor(new Date("2026-03-15").getTime() / 1000),
   "swe-1-7-lightning": Math.floor(new Date("2026-03-15").getTime() / 1000),
   "swe-1-6": Math.floor(new Date("2026-02-10").getTime() / 1000),
 };
@@ -322,7 +345,8 @@ export async function collectSpeeds(
     const orId = orIds[i]!;
     onProgress?.(i + 1, orIds.length, orId);
     try {
-      out[orId] = await fetchSpeedInfo(orId);
+      const fetched = await fetchSpeedInfo(orId);
+      out[orId] = { ...prev[orId], ...fetched };
       ok++;
     } catch {
       if (prev[orId]) out[orId] = prev[orId]; // keep last known good
@@ -342,7 +366,12 @@ export async function collectSpeeds(
  * SWE models are Cognition's internal agentic workhorses: solid at tool use
  * and fast, but not heavyweight reasoning models compared to frontier LLMs. */
 const MANUAL_SCORES: Record<string, number> = {
+  "swe-2-1": 52,
+  "swe-2-1-lightning": 49,
   "swe-2": 50,
+  "swe-2-lightning": 47,
+  "swe-2-flash": 45,
+  "swe-2-flash-lightning": 43,
   "swe-1-7": 42,
   "swe-1-7-lightning": 39,
   "swe-1-6": 33,

@@ -14,7 +14,7 @@ import { authenticateKey, priceLimit, type KeyPolicy } from "./keys";
 import { getCachedCatalog } from "./catalog";
 import { getUserStatus, getCachedUserStatus, isPromoActive, isActuallyFreePromo, type UserStatusModel } from "./status";
 import { stripCostAnnotation, tierAnnotation, tierFromCredits, tierFromPricing, blendedPricePer1M, userTierOverride, isBlockedModel, titleizeModelId, type PriceTier, type UsageSummary } from "./costs";
-import { FEATURED_UIDS } from "./featured";
+import { pickFeaturedUids, type FeaturedCandidate } from "./featured";
 import { powerScore, fatK } from "./ranks";
 import { looksLikeToolBlockError } from "./toolblock";
 
@@ -106,19 +106,11 @@ export interface ModelListItem {
 // Sort order: featured first (in list order), then promo/free, cheap → expensive, unknown last.
 const TIER_ORDER: Record<PriceTier, number> = { free: 0, promo: 1, "$": 2, "$$": 3, "$$$": 4, unknown: 5 };
 
-function featuredRank(uid: string): number {
-  const idx = FEATURED_UIDS.indexOf(uid);
-  return idx === -1 ? FEATURED_UIDS.length : idx;
-}
-
 // Zed re-sorts the model list alphabetically by name (llama_cpp.rs:
 // `models.sort_by_key(|model| model.name())`), ignoring our /v1/models order.
 // To pin featured models on top anyway, their ids get three leading spaces:
 // space sorts before any letter, so all featured land above the rest
 // (their internal order is alphabetical — fine). Small indent in Zed's picker.
-function featuredIndent(uid: string): string {
-  return FEATURED_UIDS.includes(uid) ? "   " : "";
-}
 
 // Tier for a live model: tiers.json override wins, then promo → free,
 // then Windsurf's credits-per-prompt, then "unknown".
@@ -139,20 +131,21 @@ function tierForLiveModel(m: UserStatusModel): PriceTier {
   return "unknown";
 }
 
-/** Rank badge for a model id: " ★76" or "" when no score is known. */
-async function rankAnnotation(uid: string): Promise<string> {
-  const score = await powerScore(uid);
-  return score !== undefined ? ` ★${Math.round(score)}` : "";
+/** Integer 2-digit clamp (0-99, no decimals). */
+function twoDigitInt(n: number): number {
+  return Math.min(99, Math.max(0, Math.round(n)));
 }
 
-/** Ж badge for a model: " ж29" or "" when OR price is unknown. */
-async function zhirAnnotation(uid: string, wsIn?: number, wsOut?: number): Promise<string> {
-  const status = getCachedUserStatus();
-  const quotaWeekly = status?.quota?.limit !== undefined ? Number(status.quota.limit) : undefined;
-  const k = await fatK(uid, wsIn, wsOut, { quotaWeeklyUsd: quotaWeekly });
-  if (k === undefined) return "";
-  const rounded = k >= 100 ? Math.round(k) : Math.round(k * 10) / 10;
-  return ` ж${rounded}`;
+/** Rank value (0-99 integer) for a model uid. */
+async function rankValue(uid: string): Promise<number | undefined> {
+  const score = await powerScore(uid);
+  return score !== undefined ? twoDigitInt(score) : undefined;
+}
+
+/** Ж value (0-99 integer) for a model. */
+async function zhirValue(uid: string, wsIn?: number, wsOut?: number): Promise<number | undefined> {
+  const k = await fatK(uid, wsIn, wsOut);
+  return k !== undefined ? twoDigitInt(k) : undefined;
 }
 
 export async function buildModelList(maxPrice?: number): Promise<ModelListItem[]> {
@@ -173,6 +166,13 @@ export async function buildModelList(maxPrice?: number): Promise<ModelListItem[]
     return price <= maxPrice;
   };
 
+  interface RawModelEntry extends FeaturedCandidate {
+    baseLabel: string;
+    tier: PriceTier;
+    contextWindow?: number;
+  }
+  const entries: RawModelEntry[] = [];
+
   // Live account data — GetUserStatus (the endpoint the Windsurf plugin uses):
   // the full per-account model list with labels, context windows, credits, promos.
   let creds: { apiKey: string; apiServerUrl: string } | null = null;
@@ -186,8 +186,17 @@ export async function buildModelList(maxPrice?: number): Promise<ModelListItem[]
         for (const m of status.models.values()) {
           if (m.disabled || isBlockedModel(m.uid) || !withinLimit(m)) continue;
           const tier = tierForLiveModel(m);
-          const label = `${featuredIndent(m.uid)}${m.label}${await rankAnnotation(m.uid)}${await zhirAnnotation(m.uid, m.pricing?.input, m.pricing?.output)}${tierAnnotation(tier)}`;
-          push(m.uid, label, tier, m.contextWindow);
+          const rank = await rankValue(m.uid);
+          const zhir = tier === "free" ? undefined : await zhirValue(m.uid, m.pricing?.input, m.pricing?.output);
+          entries.push({
+            uid: m.uid,
+            baseLabel: m.label,
+            tier,
+            free: tier === "free",
+            rank,
+            zhir,
+            contextWindow: m.contextWindow,
+          });
         }
       }
     } catch {}
@@ -201,18 +210,41 @@ export async function buildModelList(maxPrice?: number): Promise<ModelListItem[]
           for (const [uid, entry] of catalog.byUid) {
             if (entry.disabled || isBlockedModel(uid)) continue;
             const tier = asTier(userTierOverride(uid));
-            const base = entry.label && entry.label !== uid ? entry.label : titleizeModelId(uid);
-            push(uid, `${featuredIndent(uid)}${base}${await rankAnnotation(uid)}${await zhirAnnotation(uid)}${tierAnnotation(tier)}`, tier);
+            const baseLabel = entry.label && entry.label !== uid ? entry.label : titleizeModelId(uid);
+            const rank = await rankValue(uid);
+            const zhir = tier === "free" ? undefined : await zhirValue(uid);
+            entries.push({
+              uid,
+              baseLabel,
+              tier,
+              free: tier === "free",
+              rank,
+              zhir,
+            });
           }
         }
       } catch {}
     }
   }
 
-  // featured first (in FEATURED_UIDS order), then free/promo → $ → $$ → $$$,
+  const featuredOrder = pickFeaturedUids(entries);
+  const featuredRankMap = new Map<string, number>();
+  featuredOrder.forEach((uid, idx) => featuredRankMap.set(uid, idx));
+
+  for (const e of entries) {
+    const indent = featuredRankMap.has(e.uid) ? "   " : "";
+    const rankStr = e.rank !== undefined ? ` ★${e.rank}` : "";
+    const zhirStr = e.zhir !== undefined ? ` ж${e.zhir}` : "";
+    const label = `${indent}${e.baseLabel}${rankStr}${zhirStr}${tierAnnotation(e.tier)}`;
+    push(e.uid, label, e.tier, e.contextWindow);
+  }
+
+  const featuredIdx = (uid: string): number => featuredRankMap.get(uid) ?? featuredOrder.length;
+
+  // featured first (free, then top 10 by ж and ★), then free/promo → $ → $$ → $$$,
   // unknown last; alphabetical within each group
   out.sort((a, b) =>
-    (featuredRank(a.canonical) - featuredRank(b.canonical)) ||
+    (featuredIdx(a.canonical) - featuredIdx(b.canonical)) ||
     (TIER_ORDER[a.tier] - TIER_ORDER[b.tier]) ||
     a.id.localeCompare(b.id),
   );

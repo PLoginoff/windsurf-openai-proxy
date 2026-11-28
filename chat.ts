@@ -315,13 +315,24 @@ export function buildGetChatMessageRequest(args: BuildArgs): Buffer {
 // ----------------------------------------------------------------------------
 
 export function* decodeChatFrame(proto: Buffer): Generator<CloudChatEvent> {
+  // Protobuf serializers write fields in ascending tag order, so when a single
+  // frame batches the tail of reasoning (field 9) with the start of text
+  // (field 3), wire order is field 3 then field 9. Emitting text before that
+  // trailing reasoning chunk splits the assistant message in clients (e.g. Zed
+  // closes the markdown block mid-word, inserts a Thinking block, and opens a
+  // new paragraph — breaking bold/list formatting). Always emit reasoning
+  // before text, and text before tool calls / finish / usage.
+  const reasoning: CloudChatEvent[] = [];
+  const text: CloudChatEvent[] = [];
+  const rest: CloudChatEvent[] = [];
+
   for (const f of iterFields(proto)) {
     if (f.num === 3 && f.wire === 2 && Buffer.isBuffer(f.value)) {
       const s = (f.value as Buffer).toString("utf8");
-      if (s) yield { kind: "text", text: s };
+      if (s) text.push({ kind: "text", text: s });
     } else if (f.num === 9 && f.wire === 2 && Buffer.isBuffer(f.value)) {
       const s = (f.value as Buffer).toString("utf8");
-      if (s) yield { kind: "reasoning", text: s };
+      if (s) reasoning.push({ kind: "reasoning", text: s });
     } else if (f.num === 6 && f.wire === 2 && Buffer.isBuffer(f.value)) {
       let id: string | undefined;
       let name: string | undefined;
@@ -334,22 +345,26 @@ export function* decodeChatFrame(proto: Buffer): Generator<CloudChatEvent> {
           else if (sf.num === 3) argsDelta = s;
         }
       }
-      if (id !== undefined && name !== undefined) yield { kind: "tool_call_start", id, name };
-      if (argsDelta !== undefined) yield { kind: "tool_call_args", argsDelta, ...(id !== undefined ? { id } : {}) };
+      if (id !== undefined && name !== undefined) rest.push({ kind: "tool_call_start", id, name });
+      if (argsDelta !== undefined) rest.push({ kind: "tool_call_args", argsDelta, ...(id !== undefined ? { id } : {}) });
     } else if (f.num === 5 && f.wire === 0) {
       const v = Number(f.value);
       let reason: "stop" | "tool_calls" | "length" | "content_filter" = "stop";
       if (v === 10) reason = "tool_calls";
       else if (v === 11) reason = "content_filter";
       else if (v === 1 || v === 3) reason = "length";
-      yield { kind: "finish", reason };
+      rest.push({ kind: "finish", reason });
     } else if (f.num === 28 && f.wire === 2 && Buffer.isBuffer(f.value)) {
       const usage = decodeUsageBlock(f.value as Buffer);
-      if (usage) yield usage;
+      if (usage) rest.push(usage);
     } else if (process.env.WINDSURF_DEBUG_USAGE) {
       console.error(`[windsurf] frame field num=${f.num} wire=${f.wire}${Buffer.isBuffer(f.value) ? ` len=${f.value.length}` : ` val=${f.value}`}`);
     }
   }
+
+  yield* reasoning;
+  yield* text;
+  yield* rest;
 }
 
 function decodeUsageBlock(buf: Buffer): CloudChatEvent | null {

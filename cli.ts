@@ -180,7 +180,7 @@ async function cmdModels(zed: boolean): Promise<void> {
     // `name` is the stable canonical uid (doesn't change), `display_name`
     // carries the pretty label with tier, ★ rank, ж value, etc.
     const arr = items.map(m => ({
-      name: m.id,
+      name: m.canonical,
       display_name: m.name,
       max_tokens: m.contextWindow ?? 128000,
     }));

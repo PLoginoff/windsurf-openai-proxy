@@ -1,9 +1,46 @@
 # Windsurf model recommendations
 
-> Practical advice for a Windsurf Pro subscription (October 2026), followed by the full model table.
+> Practical advice for a Windsurf Pro subscription (November 2026), followed by the full model table.
 > Regenerate the table with `npx tsx cli.ts recommend --all --md`; refresh TPS with `npx tsx cli.ts speeds`.
+>
+> **⚠ March 2026 change:** Windsurf replaced per-prompt **credits** with a **token-priced quota** (a single 7-day window; the "daily quota exhausted" error text refers to the same window). The `creditsPerPrompt` field in GetUserStatus is legacy — what actually burns your quota is the `$/1M tokens` price (f32 pricing below). A "1 credit" model isn't one prompt anymore — it's however many tokens the request uses. Pro gets roughly **$50**/week of API tokens (your account: **$93**/week).
 
-> **⚠ March 2026 change:** Windsurf replaced per-prompt **credits** with a **token-priced quota** (a single 7-day window; the "daily quota exhausted" error text refers to the same window). The `creditsPerPrompt` field in GetUserStatus is legacy — what actually burns your quota is the `$/1M tokens` price (f32 pricing below). A "1 credit" model isn't one prompt anymore — it's however many tokens the request uses. Pro gets roughly **$50**/week of API tokens.
+## 🔥 Quota Burn Rate @ 100 requests/day (articles ~477k tokens/req)
+
+> **burn_ratio** = (дневной расход) / (нед. квота / 7). **< 0.5 🟢** = запас есть, **0.5–1 🟡** = вписываешься, **1–2 🟠** = кончится до воскресенья, **> 2 🔴** = **ГОРИТ БЫСТРО**.
+
+| # | Model | ★ | ж | $/1M | $/100req | burn_ratio |
+|---|-------|---|---|------|----------|------------|
+| 1 | SWE-2.1 High | 52 | ∞ | $0.00 | $0.00 | 0.0x 🟢 |
+| 2 | SWE-2 High Ultrafast | 47 | ∞ | $0.00 | $0.00 | 0.0x 🟢 |
+| 3 | SWE-2 Flash High | 45 | ∞ | $0.00 | $0.00 | 0.0x 🟢 |
+| 4 | Nemotron 3.5 Lightning | 6 | 14 | $0.11 | $5.25 | 0.4x 🟢 |
+| 5 | Nemotron 3.5 Super | 14 | 21 | $0.32 | $15.25 | 1.2x 🟠 |
+| 6 | Nemotron 3 Ultra | 12 | 13 | $1.32 | $63.00 | 4.7x 🔴 |
+| 7 | DeepSeek V4 Flash | — | 10 | $0.20 | $9.54 | 0.7x 🟡 |
+| 8 | DeepSeek V4.1 Flash | 32 | 12 | $0.40 | $19.08 | 1.4x 🟠 |
+| 9 | DeepSeek V4 Pro | 23 | 13 | $2.38 | $113.50 | 8.5x 🔴 |
+| 10 | GLM-5.3 Flash | 28 | 14 | $0.29 | $13.83 | 1.0x 🟡 |
+| 11 | GLM-5.3 Max | 32 | 3 | $2.60 | $124.00 | 9.3x 🔴 |
+| 12 | Claude Haiku 5.5 | 37 | 14 | $0.26 | $12.40 | 0.9x 🟡 |
+| 13 | Claude Sonnet 5.5 | 55 | 14 | $5.20 | $248.00 | 19x 🔴 |
+| 14 | Claude Opus 5.5 | 59 | 14 | $10.40 | $496.00 | 38x 🔴 |
+| 15 | GPT-6 Luna | 28 | 14 | $0.26 | $12.40 | 0.9x 🟡 |
+| 16 | GPT-6 Terra | 51 | 14 | $2.60 | $124.00 | 9.3x 🔴 |
+| 17 | GPT-6 Sol | 55 | 14 | $5.20 | $248.00 | 19x 🔴 |
+| 18 | GPT-6 Astra | 57 | 14 | $26.00 | $1240.00 | 93x 🔴 |
+| 19 | Kimi K3.1 Pro | 47 | 10 | $5.20 | $248.00 | 19x 🔴 |
+| 20 | Kimi K3 | 17 | 12 | $7.80 | $372.00 | 28x 🔴 |
+| 21 | Grok 4.7 | 35 | 14 | $3.60 | $172.00 | 13x 🔴 |
+| 22 | Gemini 3.8 Flash | 31 | 16 | $1.95 | $93.00 | 7.0x 🔴 |
+| 23 | Gemini 4 Argon | 51 | 14 | $5.20 | $248.00 | 19x 🔴 |
+| 24 | Gemini 4 Hydrogen | 54 | 14 | $3.90 | $186.00 | 14x 🔴 |
+| 25 | Gemini 4 Carbon | 60 | 14 | $5.20 | $248.00 | 19x 🔴 |
+| 26 | Gemini 4 Neon | 62 | 14 | $7.80 | $372.00 | 28x 🔴 |
+
+**TL;DR for 100 articles/day:** SWE-2x (free ∞), Nemotron Lightning / DeepSeek Flash / Nemotron Super / GLM-5.3 Flash / Haiku 5.5 / GPT-6 Luna (borderline 1 wk). Everything else 🔴 burns in hours.
+
+---
 
 ## What to actually use
 

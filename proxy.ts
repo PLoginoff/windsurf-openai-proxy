@@ -94,10 +94,8 @@ function chatErrorContext(error: unknown): string {
 // ----------------------------------------------------------------------------
 
 export interface ModelListItem {
-  id: string; // client-facing id: pretty display name with tier annotation.
-  // Zed's llama.cpp provider derives what it shows AND what it sends back from
-  // `id`, so the tier must live there. Resolution maps it back to `canonical`.
-  name: string;
+  id: string; // stable canonical model_uid — what clients send back in requests
+  name: string; // pretty display label with tier annotation, ★ rank, ж value
   canonical: string; // canonical id / model_uid used to route chat requests
   tier: PriceTier;
   contextWindow?: number;
@@ -154,7 +152,7 @@ export async function buildModelList(maxPrice?: number): Promise<ModelListItem[]
   const push = (uid: string, label: string, tier: PriceTier, contextWindow?: number): void => {
     if (seen.has(uid)) return;
     seen.add(uid);
-    out.push({ id: label, name: label, canonical: uid, tier, ...(contextWindow ? { contextWindow } : {}) });
+    out.push({ id: uid, name: label, canonical: uid, tier, ...(contextWindow ? { contextWindow } : {}) });
   };
 
   // Per-key filter: with a max_price limit, only models whose Windsurf input

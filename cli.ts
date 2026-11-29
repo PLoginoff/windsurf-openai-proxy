@@ -177,8 +177,8 @@ async function cmdModels(zed: boolean): Promise<void> {
 
   if (zed) {
     // Ready-to-paste JSON for Zed's openai_compatible available_models.
-    // `name` is what gets sent as the request model — the pretty id (with tier),
-    // which the proxy resolves back to the canonical id.
+    // `name` is the stable canonical uid (doesn't change), `display_name`
+    // carries the pretty label with tier, ★ rank, ж value, etc.
     const arr = items.map(m => ({
       name: m.id,
       display_name: m.name,

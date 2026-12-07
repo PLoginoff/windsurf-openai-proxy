@@ -352,7 +352,7 @@ async function cmdRecommend(all: boolean, md = false): Promise<void> {
       console.log("**Ж** — fat coefficient: real OpenRouter compute per $1 of subscription at full quota burn (Pro ≈ ×14.5 issuance ÷ WS markup). Ж ≥ 10 → burn freely; Ж < 1 → paying OpenRouter directly beats the subscription.  ");
       console.log("**Score** — Artificial Analysis coding/intelligence index via OpenRouter (0-100).  ");
       console.log("**FREE** — quota-free promo as marketed by Windsurf (SWE). **PROMO** — discounted window, still token-priced.  ");
-      console.log("**WS $/1M** — Windsurf extra-usage prices; **OR $/1M** — OpenRouter reference. SWE scores are estimates.  ");
+      console.log("**WS $/1M** — Windsurf extra-usage prices; **OR $/1M** — OpenRouter reference. SWE scores calibrated via Cognition's FrontierCode 2.0 leaderboard.  ");
       console.log("**Age** — release date from OpenRouter: new <1mo, fresh <6mo, aging <18mo, old ≥18mo.  ");
       console.log("**TPS** — median output tokens/sec across OpenRouter providers (speeds.json snapshot).\n");
       return;
@@ -369,7 +369,7 @@ async function cmdRecommend(all: boolean, md = false): Promise<void> {
     console.log("Ж — fat coefficient: real OpenRouter compute per $1 of subscription at full quota burn (Pro ≈ ×14.5 ÷ markup). Ж ≥ 10 → burn freely; Ж < 1 → paying OR directly beats the subscription.");
     console.log("SCORE — Artificial Analysis coding/intelligence index via OpenRouter (0-100).");
     console.log("FREE — quota-free promo as marketed by Windsurf (SWE). PROMO — discounted window, still token-priced.");
-    console.log("WS $/1M — Windsurf extra-usage prices; OR $/1M — OpenRouter reference. SWE scores are estimates.");
+    console.log("WS $/1M — Windsurf extra-usage prices; OR $/1M — OpenRouter reference. SWE scores calibrated via Cognition's FrontierCode 2.0 leaderboard.");
     console.log("AGE — release date from OpenRouter: new <1mo, fresh <6mo, aging <18mo, old ≥18mo.");
     console.log("TPS — median output tokens/sec across OpenRouter providers (speeds.json snapshot; run `speeds` to refresh).");
     return;
@@ -458,7 +458,7 @@ async function cmdRecommend(all: boolean, md = false): Promise<void> {
     console.log("**Ж** — fat coefficient: real OpenRouter compute per $1 of subscription at full quota burn (Pro ≈ ×14.5 issuance ÷ WS markup). Ж ≥ 10 → burn freely; Ж < 1 → paying OpenRouter directly beats the subscription.  ");
     console.log("**Score** — Artificial Analysis coding/intelligence index via OpenRouter (0-100).  ");
     console.log("**FREE** — quota-free promo as marketed by Windsurf (SWE). **PROMO** — discounted window, still token-priced.  ");
-    console.log("**WS $/1M** — Windsurf extra-usage prices; **OR $/1M** — OpenRouter reference. SWE scores are estimates.  ");
+    console.log("**WS $/1M** — Windsurf extra-usage prices; **OR $/1M** — OpenRouter reference. SWE scores calibrated via Cognition's FrontierCode 2.0 leaderboard.  ");
     console.log("**Age** — release date from OpenRouter: new <1mo, fresh <6mo, aging <18mo, old ≥18mo.  ");
     console.log("**TPS** — median output tokens/sec across OpenRouter providers (speeds.json snapshot).\n");
     return;

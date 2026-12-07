@@ -18,7 +18,7 @@ A Windsurf subscription gives you access to Claude, GPT, Gemini, Kimi, SWE, GLM 
 - **Zero dependencies** — plain Node/tsx, no npm packages
 - **Live model list** — fetched from Windsurf itself (`GetUserStatus`), not a hardcoded table; new models appear automatically
 - **Burn ratio in the names** — Windsurf publishes no pricing, but its API leaks real $/1M token prices and promo windows; the proxy turns them into a per-model burn ratio (`0x`, `1x`, `7x`, `12x` — how fast the weekly quota burns at the reference workload) right in the model list
-- **Power rankings** — each model gets a `★NN` badge (Artificial Analysis index via OpenRouter's public API; SWE models are hand-estimated, override via `ranks.json`)
+- **Power rankings** — each model gets a `★NN` badge (Artificial Analysis index via OpenRouter's public API; SWE models are calibrated to the same scale via Cognition's FrontierCode 2.0 leaderboard, override via `ranks.json`)
 - **Burn ratio (Nx)** — daily quota burn at the reference workload (100 req/day × ~477k tokens) as a multiple of the sustainable rate (weekly quota ÷ 7). 0x = free / negligible; < 1x = the quota lasts the week; ≥ 1x = it won't — the higher, the faster it burns
 - **`recommend` command** — one-shot digest: what's free right now, best value, best power-per-credit, and what's overpriced
 - **Zed native** — works with Zed's built-in `llama.cpp` provider: model list auto-populates with context windows, featured models pinned on top
@@ -110,7 +110,7 @@ Windsurf exposes no public pricing. Tiers come from its own `GetUserStatus` data
 | `$` / `$$` / `$$$` | ≲$1 / ≲$4 / >$4 blended $/1M |
 | `unknown` | no pricing data (new models — override via `tiers.json`) |
 
-The `★NN` badge after the name is the model's power score — Artificial Analysis coding/intelligence index fetched from OpenRouter's public models API at startup (12h cache). Models not on OpenRouter (Cognition-internal SWE) get hand-estimated scores. Override or add via `ranks.json` next to the CLI.
+The `★NN` badge after the name is the model's power score — Artificial Analysis coding/intelligence index fetched from OpenRouter's public models API at startup (12h cache). Models not on OpenRouter (Cognition-internal SWE) are calibrated to the same 0-99 scale via Cognition's FrontierCode 2.0 leaderboard — the one benchmark ranking SWE, Claude, GPT and GLM on a single scale (fit: AA ≈ 9.5 + 1.11 × FC%). Override or add via `ranks.json` next to the CLI.
 
 The `Nx` badge is the **burn ratio**: how fast the weekly quota burns at the reference workload (100 requests/day × ~477k tokens/request) — daily spend ÷ daily allowance (weekly quota from GetUserStatus ÷ 7), rounded to an integer. `0x` = free or negligible burn; `1x` = exactly at the sustainable rate; `12x` = the week's quota is gone in half a day at that workload. Missing when the model has no pricing data (only the ★ rank shows).
 

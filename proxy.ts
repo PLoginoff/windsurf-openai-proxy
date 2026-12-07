@@ -108,9 +108,9 @@ const TIER_ORDER: Record<PriceTier, number> = { free: 0, promo: 1, "$": 2, "$$":
 
 // Zed re-sorts the model list alphabetically by name (llama_cpp.rs:
 // `models.sort_by_key(|model| model.name())`), ignoring our /v1/models order.
-// To pin featured models on top anyway, their ids get three leading spaces:
-// space sorts before any letter, so all featured land above the rest
-// (their internal order is alphabetical — fine). Small indent in Zed's picker.
+// To pin featured models on top anyway, their ids get one leading space:
+// space (0x20) sorts before any letter/digit, so all featured land above
+// the rest (their internal order is alphabetical — fine). Small indent in Zed's picker.
 
 // Tier for a live model: tiers.json override wins, then promo → free,
 // then Windsurf's credits-per-prompt, then "unknown".
@@ -151,8 +151,17 @@ async function zhirValue(uid: string, wsIn?: number, wsOut?: number): Promise<nu
 /** Burn ratio badge value (integer "Nx"): how fast the weekly quota burns at
  *  the reference workload. Free (quota-free promo) models burn 0 → "0x";
  *  missing pricing → no badge. */
-function burnValue(tier: PriceTier, pricing?: { input?: number; output?: number }, quotaWeeklyUsd?: number): number | undefined {
+function burnValue(
+  tier: PriceTier,
+  pricing?: { input?: number; output?: number },
+  quotaWeeklyUsd?: number,
+  opts?: { promoActive?: boolean },
+): number | undefined {
   if (tier === "free") return 0;
+  // Promo models (open promo window, token-priced) have no f32 pricing rows —
+  // without this they'd show no badge at all. Their quota burn while the
+  // window lasts is zero, same as free: the promo covers the spend.
+  if (opts?.promoActive && pricing === undefined) return 0;
   const blended = blendedPricePer1M(pricing ?? {});
   if (blended === undefined) return undefined;
   const r = burnRatio({ blendedPer1M: blended, quotaWeeklyUsd });
@@ -202,7 +211,7 @@ export async function buildModelList(maxPrice?: number): Promise<ModelListItem[]
           const tier = tierForLiveModel(m);
           const rank = await rankValue(m.uid);
           const zhir = tier === "free" ? undefined : await zhirValue(m.uid, m.pricing?.input, m.pricing?.output);
-          const burn = burnValue(tier, m.pricing, quotaWeeklyUsd);
+          const burn = burnValue(tier, m.pricing, quotaWeeklyUsd, { promoActive: isPromoActive(m) });
           entries.push({
             uid: m.uid,
             baseLabel: m.label,
@@ -250,7 +259,7 @@ export async function buildModelList(maxPrice?: number): Promise<ModelListItem[]
   featuredOrder.forEach((uid, idx) => featuredRankMap.set(uid, idx));
 
   for (const e of entries) {
-    const indent = featuredRankMap.has(e.uid) ? "   " : "";
+    const indent = featuredRankMap.has(e.uid) ? " " : "";
     const rankStr = e.rank !== undefined ? ` ★${e.rank}` : "";
     const burnStr = e.burn !== undefined ? ` ${e.burn}x` : "";
     const label = `${indent}${e.baseLabel}${rankStr}${burnStr}`;

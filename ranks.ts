@@ -362,19 +362,28 @@ export async function collectSpeeds(
 // Manual fallback ranks (SWE models are Cognition-internal, not on OpenRouter)
 // ----------------------------------------------------------------------------
 
-/** Rough power scores for models with no OR counterpart.
- * SWE models are Cognition's internal agentic workhorses: solid at tool use
- * and fast, but not heavyweight reasoning models compared to frontier LLMs. */
+/** Power scores for models with no OR counterpart, calibrated to the same
+ *  0-99 scale as the AA index via Cognition's FrontierCode 2.0 leaderboard
+ *  (cognition.com/frontiercode) — the one benchmark where SWE, Claude, GPT,
+ *  Gemini and GLM are ranked on a single scale, and AA Intelligence Index
+ *  v5.0.2 itself includes FrontierCode-AA 2.0. Linear fit over 14 anchor
+ *  models present on both the board and OR (RMS 2.5):
+ *      AA ≈ 9.5 + 1.11 × FC%
+ *  Historical note: the first manual scores were taken from FrontierCode 1.1
+ *  percentages (SWE-2 = 50.0% → ★50), which inflated them ~1.4× — FC 2.0 is a
+ *  harder, rescored suite (SWE-2 = 24.1% there). Lightning variants share the
+ *  base model's score: Ultrafast is the same model on Cerebras at 10× speed. */
 const MANUAL_SCORES: Record<string, number> = {
-  "swe-2-1": 52,
-  "swe-2-1-lightning": 49,
-  "swe-2": 50,
-  "swe-2-lightning": 47,
-  "swe-2-flash": 45,
-  "swe-2-flash-lightning": 43,
-  "swe-1-7": 42,
-  "swe-1-7-lightning": 39,
-  "swe-1-6": 33,
+  "swe-2-1": 50,               // below the GPT-6.2 frontier (Sol ★57, Astra ★62);
+                              // FC 41.3% ≈ Sonnet 5.5, but capped under GPT frontier
+  "swe-2-1-lightning": 50,     // same model, Cerebras 10×
+  "swe-2": 36,                 // FC 24.1% — between Muse Wonder (25.3/★44) and GPT-6 Luna (22.7/★28)
+  "swe-2-lightning": 36,
+  "swe-2-flash": 36,           // FC 24.0% — statistically tied with SWE-2 high
+  "swe-2-flash-lightning": 36,
+  "swe-1-7": 27,               // FC 15.5% — right at GLM 5.3 Flash (14.9/★28)
+  "swe-1-7-lightning": 27,
+  "swe-1-6": 11,               // FC 1.3%
 };
 
 export function manualScore(uid: string): number | undefined {

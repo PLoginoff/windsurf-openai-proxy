@@ -2,7 +2,7 @@
 
 One zero-dep, **OpenAI-compatible** proxy (also speaks Ollama and llama.cpp) — use your Windsurf/Cognition/Devin subscription models (Claude, GPT, Gemini, Kimi, SWE) in **Zed, Cline or any editor**, with cost tiers, power ranks and multi-key access built in.
 
-The main point of this proxy isn't just bridging the protocol — it's **giving you instant clarity on what to use right now**. Windsurf has 200+ models with hidden credit costs, shifting promo windows, and wildly varying capability. This proxy decorates every model name with its **power rank, fat coefficient (ж) and cost tier** (`Kimi K3 High ★76 ж11.6 $`, `SWE-2 High ★50 ж∞ free`), pins top picks on top, and comes with a `recommend` command that highlights the real freebies, best-value models, and overpriced traps at a glance.
+The main point of this proxy isn't just bridging the protocol — it's **giving you instant clarity on what to use right now**. Windsurf has 200+ models with hidden credit costs, shifting promo windows, and wildly varying capability. This proxy decorates every model name with its **power rank and burn ratio** (`Kimi K3 High ★76 28x`, `SWE-2 High ★50 0x`), pins top picks on top, and comes with a `recommend` command that highlights the real freebies, best-value models, and overpriced traps at a glance.
 
 Based on [pi-windsurf](https://github.com/ktappdev/pi-windsurf) (originally a Pi extension), reworked into a pure proxy.
 
@@ -17,9 +17,9 @@ A Windsurf subscription gives you access to Claude, GPT, Gemini, Kimi, SWE, GLM 
 - **No Windsurf IDE needed** — OAuth once, then it's just a localhost HTTP service
 - **Zero dependencies** — plain Node/tsx, no npm packages
 - **Live model list** — fetched from Windsurf itself (`GetUserStatus`), not a hardcoded table; new models appear automatically
-- **Cost tiers in the names** — Windsurf publishes no pricing, but its API leaks real $/1M token prices and promo windows; the proxy surfaces them as `$`/`$$`/`$$$`/`promo`/`free` right in the model list, so you know what each request costs under the token-priced quota
+- **Burn ratio in the names** — Windsurf publishes no pricing, but its API leaks real $/1M token prices and promo windows; the proxy turns them into a per-model burn ratio (`0x`, `1x`, `7x`, `12x` — how fast the weekly quota burns at the reference workload) right in the model list
 - **Power rankings** — each model gets a `★NN` badge (Artificial Analysis index via OpenRouter's public API; SWE models are hand-estimated, override via `ranks.json`)
-- **Fat coefficient (ж)** — real OpenRouter compute per $1 of subscription at full quota burn (Pro ≈ ×14.5 ÷ WS markup). ж ≥ 10 → burn freely; ж < 1 → OpenRouter direct beats the subscription
+- **Burn ratio (Nx)** — daily quota burn at the reference workload (100 req/day × ~477k tokens) as a multiple of the sustainable rate (weekly quota ÷ 7). 0x = free / negligible; < 1x = the quota lasts the week; ≥ 1x = it won't — the higher, the faster it burns
 - **`recommend` command** — one-shot digest: what's free right now, best value, best power-per-credit, and what's overpriced
 - **Zed native** — works with Zed's built-in `llama.cpp` provider: model list auto-populates with context windows, featured models pinned on top
 
@@ -94,14 +94,14 @@ Clients can authenticate in three ways:
 | `serve` | Start the proxy (`--port`, `--host`) |
 | `login` / `logout` | Browser OAuth / remove credentials |
 | `status` | Show saved credentials |
-| `models` | List models with cost tiers (`--zed` → ready-to-paste JSON) |
+| `models` | List models with ranks and burn ratios (`--zed` → ready-to-paste JSON) |
 | `recommend` | What to use right now — freebies, value picks, power picks (`--all` → full table) |
 | `speeds` | Refresh the TPS snapshot from OpenRouter model pages (slow one-time crawl) |
 | `probe` | Dump Windsurf's raw per-model credits + prices |
 
 ## Cost tiers
 
-Windsurf exposes no public pricing. Tiers come from its own `GetUserStatus` data: **credits per prompt** and **promo windows** (the plugin's "PROMO" badge). Since March 2026 the quota bills per-token $/1M — the `$/$$/$$$` tier is derived from the real blended price, not the legacy credits.
+Windsurf exposes no public pricing. Tiers come from its own `GetUserStatus` data: **credits per prompt** and **promo windows** (the plugin's "PROMO" badge). Since March 2026 the quota bills per-token $/1M — the `$/$$/$$$` tier is derived from the real blended price, not the legacy credits. Tiers no longer appear in the model names — names carry the ★ rank and burn ratio instead; tiers still drive the list order, `max_price` limits and `tiers.json` overrides.
 
 | Tier | Meaning |
 |---|---|
@@ -112,7 +112,7 @@ Windsurf exposes no public pricing. Tiers come from its own `GetUserStatus` data
 
 The `★NN` badge after the name is the model's power score — Artificial Analysis coding/intelligence index fetched from OpenRouter's public models API at startup (12h cache). Models not on OpenRouter (Cognition-internal SWE) get hand-estimated scores. Override or add via `ranks.json` next to the CLI.
 
-The `жN` badge is the **fat coefficient**: real OpenRouter compute per $1 of subscription at full quota burn (Pro ≈ ×14.5 issuance ÷ WS markup). ж ≥ 10 → burn freely; ж < 1 → paying OpenRouter directly beats the subscription. Requires OpenRouter reachable at startup; missing when OR is unreachable or the model isn't mapped.
+The `Nx` badge is the **burn ratio**: how fast the weekly quota burns at the reference workload (100 requests/day × ~477k tokens/request) — daily spend ÷ daily allowance (weekly quota from GetUserStatus ÷ 7), rounded to an integer. `0x` = free or negligible burn; `1x` = exactly at the sustainable rate; `12x` = the week's quota is gone in half a day at that workload. Missing when the model has no pricing data (only the ★ rank shows).
 
 ```json
 { "claude-opus-5-5-max": 59, "some-brand-new-model": 45 }

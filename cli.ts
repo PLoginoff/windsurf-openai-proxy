@@ -178,7 +178,7 @@ async function cmdModels(zed: boolean): Promise<void> {
   if (zed) {
     // Ready-to-paste JSON for Zed's openai_compatible available_models.
     // `name` is the stable canonical uid (doesn't change), `display_name`
-    // carries the pretty label with tier, ★ rank, ж value, etc.
+    // carries the pretty label with ★ rank, burn ratio, etc.
     const arr = items.map(m => ({
       name: m.canonical,
       display_name: m.name,
@@ -195,13 +195,11 @@ async function cmdModels(zed: boolean): Promise<void> {
   }
   console.log("");
   console.log(`total: ${items.length} models`);
-  console.log("Cost marks (March 2026+ quota system — token-priced, not per-prompt):");
-  console.log("  $         cheap   — blended ≲ $1/1M  (GLM-5.3 Flash, Luna, DeepSeek)");
-  console.log("  $$        mid     — blended ≲ $4/1M  (GLM-5.3 Max, GPT-5.x, Grok 4.5)");
-  console.log("  $$$       pricey  — blended  > $4/1M (Claude Opus/Sonnet, Fast tiers)");
-  console.log("  free      quota-free promo (SWE line, active promo window)");
-  console.log("  promo     discounted window — still token-priced, but cheap");
-  console.log("  unknown   no pricing data");
+  console.log("Badges in the model name (March 2026+ quota system — token-priced):");
+  console.log("  ★NN   power rank — Artificial Analysis index via OpenRouter (0-99)");
+  console.log("  Nx    burn ratio — how fast the weekly quota burns at the reference");
+  console.log("        workload (100 req/day × ~477k tokens), rounded to an integer:");
+  console.log("        0x free/negligible · <1x quota lasts the week · ≥1x it won't");
   console.log("Blended price = 0.6·input + 0.4·output per 1M tokens, a rough stand-in");
   console.log("for agentic workloads. `probe` shows raw per-model credits + $/1M.");
   console.log("Use --zed to print Zed-ready available_models JSON.");

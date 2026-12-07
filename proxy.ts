@@ -13,7 +13,7 @@ import { loadCredentials } from "./oauth";
 import { authenticateKey, priceLimit, type KeyPolicy } from "./keys";
 import { getCachedCatalog } from "./catalog";
 import { getUserStatus, getCachedUserStatus, isPromoActive, isActuallyFreePromo, type UserStatusModel } from "./status";
-import { stripCostAnnotation, tierAnnotation, tierFromCredits, tierFromPricing, blendedPricePer1M, userTierOverride, isBlockedModel, titleizeModelId, type PriceTier, type UsageSummary } from "./costs";
+import { stripCostAnnotation, burnRatio, tierFromCredits, tierFromPricing, blendedPricePer1M, userTierOverride, isBlockedModel, titleizeModelId, type PriceTier, type UsageSummary } from "./costs";
 import { pickFeaturedUids, type FeaturedCandidate } from "./featured";
 import { powerScore, fatK } from "./ranks";
 import { looksLikeToolBlockError } from "./toolblock";
@@ -94,9 +94,9 @@ function chatErrorContext(error: unknown): string {
 // ----------------------------------------------------------------------------
 
 export interface ModelListItem {
-  id: string; // client-facing id: pretty display name with tier annotation.
+  id: string; // client-facing id: pretty display name with ★ rank and burn ratio.
   // Zed's llama.cpp provider derives what it shows AND what it sends back from
-  // `id`, so the tier must live there. Resolution maps it back to `canonical`.
+  // `id`, so the badges must live there. Resolution maps it back to `canonical`.
   name: string;
   canonical: string; // canonical id / model_uid used to route chat requests
   tier: PriceTier;
@@ -142,10 +142,21 @@ async function rankValue(uid: string): Promise<number | undefined> {
   return score !== undefined ? twoDigitInt(score) : undefined;
 }
 
-/** Ж value (0-99 integer) for a model. */
+/** Ж value (0-99 integer) for a model — internal, featured selection only. */
 async function zhirValue(uid: string, wsIn?: number, wsOut?: number): Promise<number | undefined> {
   const k = await fatK(uid, wsIn, wsOut);
   return k !== undefined ? twoDigitInt(k) : undefined;
+}
+
+/** Burn ratio badge value (integer "Nx"): how fast the weekly quota burns at
+ *  the reference workload. Free (quota-free promo) models burn 0 → "0x";
+ *  missing pricing → no badge. */
+function burnValue(tier: PriceTier, pricing?: { input?: number; output?: number }, quotaWeeklyUsd?: number): number | undefined {
+  if (tier === "free") return 0;
+  const blended = blendedPricePer1M(pricing ?? {});
+  if (blended === undefined) return undefined;
+  const r = burnRatio({ blendedPer1M: blended, quotaWeeklyUsd });
+  return r !== undefined ? Math.round(r) : undefined;
 }
 
 export async function buildModelList(maxPrice?: number): Promise<ModelListItem[]> {
@@ -169,6 +180,8 @@ export async function buildModelList(maxPrice?: number): Promise<ModelListItem[]
   interface RawModelEntry extends FeaturedCandidate {
     baseLabel: string;
     tier: PriceTier;
+    /** Integer burn ratio (Nx) shown in the label; zhir stays internal (featured pick). */
+    burn?: number;
     contextWindow?: number;
   }
   const entries: RawModelEntry[] = [];
@@ -183,11 +196,13 @@ export async function buildModelList(maxPrice?: number): Promise<ModelListItem[]
       const status = await getUserStatus(creds.apiKey, creds.apiServerUrl);
       if (status.models.size > 0) {
         liveOk = true;
+        const quotaWeeklyUsd = status.quota !== undefined ? Number(status.quota.limit) : undefined;
         for (const m of status.models.values()) {
           if (m.disabled || isBlockedModel(m.uid) || !withinLimit(m)) continue;
           const tier = tierForLiveModel(m);
           const rank = await rankValue(m.uid);
           const zhir = tier === "free" ? undefined : await zhirValue(m.uid, m.pricing?.input, m.pricing?.output);
+          const burn = burnValue(tier, m.pricing, quotaWeeklyUsd);
           entries.push({
             uid: m.uid,
             baseLabel: m.label,
@@ -195,6 +210,7 @@ export async function buildModelList(maxPrice?: number): Promise<ModelListItem[]
             free: tier === "free",
             rank,
             zhir,
+            burn,
             contextWindow: m.contextWindow,
           });
         }
@@ -213,6 +229,7 @@ export async function buildModelList(maxPrice?: number): Promise<ModelListItem[]
             const baseLabel = entry.label && entry.label !== uid ? entry.label : titleizeModelId(uid);
             const rank = await rankValue(uid);
             const zhir = tier === "free" ? undefined : await zhirValue(uid);
+            const burn = burnValue(tier);
             entries.push({
               uid,
               baseLabel,
@@ -220,6 +237,7 @@ export async function buildModelList(maxPrice?: number): Promise<ModelListItem[]
               free: tier === "free",
               rank,
               zhir,
+              burn,
             });
           }
         }
@@ -234,8 +252,8 @@ export async function buildModelList(maxPrice?: number): Promise<ModelListItem[]
   for (const e of entries) {
     const indent = featuredRankMap.has(e.uid) ? "   " : "";
     const rankStr = e.rank !== undefined ? ` ★${e.rank}` : "";
-    const zhirStr = e.zhir !== undefined ? ` ж${e.zhir}` : "";
-    const label = `${indent}${e.baseLabel}${rankStr}${zhirStr}${tierAnnotation(e.tier)}`;
+    const burnStr = e.burn !== undefined ? ` ${e.burn}x` : "";
+    const label = `${indent}${e.baseLabel}${rankStr}${burnStr}`;
     push(e.uid, label, e.tier, e.contextWindow);
   }
 

@@ -42,6 +42,36 @@ export function blendedPricePer1M(p: { input?: number; output?: number }): numbe
   return inp * 0.6 + out * 0.4;
 }
 
+// ----------------------------------------------------------------------------
+// Burn ratio — how fast the weekly quota burns at the reference workload.
+// ----------------------------------------------------------------------------
+
+/** Reference workload for burn_ratio, measured on the article-processing flow:
+ *  100 requests/day at ~477k tokens per request (big-context input). */
+export const BURN_REQUESTS_PER_DAY = 100;
+export const BURN_TOKENS_PER_REQ = 477_000;
+
+/**
+ * burn_ratio — daily spend at the reference workload as a multiple of the
+ * sustainable daily spend (weekly quota / 7):
+ *   burn_ratio = (req/day × tokens/req × blended $/1M) ÷ (quota/wk ÷ 7)
+ * < 1 → the quota lasts the week; ≥ 1 → it won't; 0 → free (quota-free promo).
+ * Displayed in the model list rounded to an integer: "0x", "1x", "7x", "12x".
+ */
+export function burnRatio(p: {
+  blendedPer1M?: number;
+  quotaWeeklyUsd?: number;
+  requestsPerDay?: number;
+  tokensPerReq?: number;
+}): number | undefined {
+  if (p.blendedPer1M === undefined) return undefined;
+  const requestsPerDay = p.requestsPerDay ?? BURN_REQUESTS_PER_DAY;
+  const tokensPerReq = p.tokensPerReq ?? BURN_TOKENS_PER_REQ;
+  const quotaWeeklyUsd = p.quotaWeeklyUsd ?? 50; // Pro default (GetUserStatus f15)
+  const dailySpendUsd = requestsPerDay * (tokensPerReq / 1e6) * p.blendedPer1M;
+  return dailySpendUsd / (quotaWeeklyUsd / 7);
+}
+
 /** Tier from real $/1M token prices (GetUserStatus f32) — what the quota
  *  system actually bills since March 2026. Thresholds tuned so GLM-5.3 Flash
  *  ($0.15/$0.5) lands at $, GLM-5.3 Max ($1.4/$4.4) at $$, Claude ($5/$25) at $$$. */
@@ -64,12 +94,15 @@ export function tierAnnotation(tier: PriceTier): string {
 
 /**
  * Strip a trailing cost annotation from a model id/name sent back by a client.
- * Handles tier badges (incl. "promo"/"unknown") and legacy dollar/plan/included forms.
+ * Handles the burn-ratio badge (" 12x"), legacy tier/ж badges and the old
+ * dollar/plan/included forms.
  */
 export function stripCostAnnotation(s: string): string {
   return s
-    // current format: "Name ★76 ж29 $" — tier after rank and fat coefficient
-    .replace(/\s+\${1,3}\s*$/, "")
+    // current format: "Name ★76 12x" — burn ratio after rank
+    .replace(/\s+\d+x\s*$/, "")                              // burn ratio " 12x" / " 0x"
+    // legacy formats
+    .replace(/\s+\${1,3}\s*$/, "")                           // tier badge " $"
     .replace(/\s+(free|promo|unknown)\s*$/, "")
     .replace(/\s+ж[\d.∞]+\s*$/, "")                          // fat coefficient " ж29" / " ж∞"
     // legacy parenthesized format: "Name ($)" / "Name ★76 ($)"

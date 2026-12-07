@@ -148,6 +148,62 @@ export function titleizeModelId(id: string): string {
 }
 
 // ----------------------------------------------------------------------------
+// Effort-suffix abbreviations — Windsurf labels are long ("SWE-2.1 XHigh Fast",
+// "GPT-5.4 Medium Thinking"), and with ★ rank + burn ratio they overflow the
+// picker. Only TRAILING effort words are squeezed; family words (Flash,
+// Lightning, Mini) stay intact so "Gemini 3.8 Flash" never becomes "… F".
+// ----------------------------------------------------------------------------
+
+const EFFORT_ABBREV: Record<string, string> = {
+  low: "L",
+  medium: "M",
+  high: "H",
+  xhigh: "XH",
+  max: "MX",
+  minimal: "MI",
+  none: "N",
+  fast: "F",
+  ultrafast: "UF",
+};
+
+/** "SWE-2.1 XHigh Fast" → "SWE-2.1 XHF"; "GLM-5.3 Flash Max" → "GLM-5.3 Flash MX";
+ *  "GLM-5.2 High 1M" → "GLM-5.2 H·1M"; "SWE-2 High" → "SWE-2 H". Multi-token
+ *  effort tails join without spaces ("XHigh Fast" → "XHF"); 1M is a context
+ *  variant, not an effort — joined with a separator dot for readability. */
+export function abbreviateEffort(label: string): string {
+  const words = label.trim().split(/\s+/);
+  const tail: string[] = [];
+  let i = words.length;
+  let hasCtx = false; // trailing 1M — context variant, not an effort level
+  while (i > 0) {
+    if (words[i - 2]?.toLowerCase() === "no" && words[i - 1]?.toLowerCase() === "thinking") {
+      // "No Thinking" marks a non-reasoning variant — keep it (drops to NT),
+      // while plain "Thinking" carries no info and is dropped entirely.
+      tail.push("NT");
+      i -= 2;
+      continue;
+    }
+    if (words[i - 1].toLowerCase() === "thinking") {
+      i -= 1; // drop "Thinking" — effort context already says it
+      continue;
+    }
+    const w = words[i - 1].toLowerCase();
+    if (w === "1m") {
+      hasCtx = true; // keep position (always after efforts) — just flag it
+      i -= 1;
+      continue;
+    }
+    const ab = EFFORT_ABBREV[w];
+    if (ab === undefined) break;
+    tail.push(ab);
+    i -= 1;
+  }
+  if (tail.length === 0) return label;
+  const suffix = tail.reverse().join("") + (hasCtx ? "\u00b71M" : "");
+  return [...words.slice(0, i), suffix].join(" ");
+}
+
+// ----------------------------------------------------------------------------
 // Devin Local-only models (hidden from the model list)
 // ----------------------------------------------------------------------------
 // GetUserStatus returns ALL models, but the chat endpoint rejects some with

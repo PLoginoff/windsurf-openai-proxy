@@ -13,7 +13,7 @@ import { loadCredentials } from "./oauth";
 import { authenticateKey, priceLimit, type KeyPolicy } from "./keys";
 import { getCachedCatalog } from "./catalog";
 import { getUserStatus, getCachedUserStatus, isPromoActive, isActuallyFreePromo, type UserStatusModel } from "./status";
-import { stripCostAnnotation, burnRatio, tierFromCredits, tierFromPricing, blendedPricePer1M, userTierOverride, isBlockedModel, titleizeModelId, type PriceTier, type UsageSummary } from "./costs";
+import { stripCostAnnotation, burnRatio, tierFromCredits, tierFromPricing, blendedPricePer1M, userTierOverride, isBlockedModel, titleizeModelId, abbreviateEffort, type PriceTier, type UsageSummary } from "./costs";
 import { pickFeaturedUids, type FeaturedCandidate } from "./featured";
 import { powerScore, fatK } from "./ranks";
 import { looksLikeToolBlockError } from "./toolblock";
@@ -214,7 +214,7 @@ export async function buildModelList(maxPrice?: number): Promise<ModelListItem[]
           const burn = burnValue(tier, m.pricing, quotaWeeklyUsd, { promoActive: isPromoActive(m) });
           entries.push({
             uid: m.uid,
-            baseLabel: m.label,
+            baseLabel: abbreviateEffort(m.label),
             tier,
             free: tier === "free",
             rank,
@@ -235,13 +235,14 @@ export async function buildModelList(maxPrice?: number): Promise<ModelListItem[]
           for (const [uid, entry] of catalog.byUid) {
             if (entry.disabled || isBlockedModel(uid)) continue;
             const tier = asTier(userTierOverride(uid));
-            const baseLabel = entry.label && entry.label !== uid ? entry.label : titleizeModelId(uid);
             const rank = await rankValue(uid);
             const zhir = tier === "free" ? undefined : await zhirValue(uid);
             const burn = burnValue(tier);
             entries.push({
               uid,
-              baseLabel,
+              baseLabel: entry.label && entry.label !== uid
+                ? abbreviateEffort(entry.label)
+                : abbreviateEffort(titleizeModelId(uid)),
               tier,
               free: tier === "free",
               rank,
@@ -260,6 +261,7 @@ export async function buildModelList(maxPrice?: number): Promise<ModelListItem[]
 
   for (const e of entries) {
     const indent = featuredRankMap.has(e.uid) ? " " : "";
+    // ★ only when the rank is KNOWN — unknown shows nothing (never "★?")
     const rankStr = e.rank !== undefined ? ` ★${e.rank}` : "";
     const burnStr = e.burn !== undefined ? ` ${e.burn}x` : "";
     const label = `${indent}${e.baseLabel}${rankStr}${burnStr}`;
@@ -281,23 +283,28 @@ export async function buildModelList(maxPrice?: number): Promise<ModelListItem[]
 // Resolve what a client sends as `model` back to a model_uid:
 //  1. pretty label from our own list (incl. leading featured-indent spaces)
 //  2. live catalog label
-//  3. raw model_uid passthrough
+//  3. effort-abbreviated compare (survives label-format changes: old saved
+//     "SWE-2.1 XHigh Fast" still resolves to the current "SWE-2.1 XHF ★50 0x")
+//  4. raw model_uid passthrough
 async function resolveRequestedModel(raw: string | undefined): Promise<string> {
   const stripped = raw ? stripCostAnnotation(raw) : "";
   if (!stripped) return "";
   const trimmed = stripped.trim();
+  const ab = (s: string): string => abbreviateEffort(stripCostAnnotation(s).trim());
   const items = await buildModelList();
   // Pretty id / name from /v1/models — exact match first, then trimmed
   // (in case a client strips the featured indent spaces)
   const byId = items.find(m => m.id === raw || m.id === stripped || m.name === stripped)
-    ?? items.find(m => m.id.trim() === trimmed || m.name.trim() === trimmed);
+    ?? items.find(m => m.id.trim() === trimmed || m.name.trim() === trimmed)
+    ?? items.find(m => ab(m.id) === ab(trimmed) || ab(m.name) === ab(trimmed));
   if (byId) return byId.canonical;
-  // Live catalog label without annotation ("Claude Opus 5.5 Medium")
+  // Live catalog label without annotation ("Claude Opus 5.5 Medium"),
+  // compared in abbreviated form so old long labels keep resolving.
   const status = getCachedUserStatus();
   if (status) {
-    const lower = trimmed.toLowerCase();
+    const lower = ab(trimmed).toLowerCase();
     for (const m of status.models.values()) {
-      if (m.label.toLowerCase() === lower) return m.uid;
+      if (abbreviateEffort(m.label).toLowerCase() === lower) return m.uid;
     }
   }
   // Raw model_uid passthrough (the client knows a uid we didn't list)

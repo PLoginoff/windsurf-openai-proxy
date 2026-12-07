@@ -178,7 +178,7 @@ async function cmdModels(zed: boolean): Promise<void> {
   if (zed) {
     // Ready-to-paste JSON for Zed's openai_compatible available_models.
     // `name` is the stable canonical uid (doesn't change), `display_name`
-    // carries the pretty label with ★ rank, burn ratio, etc.
+    // carries the pretty label with burn ratio, etc.
     const arr = items.map(m => ({
       name: m.canonical,
       display_name: m.name,
@@ -196,7 +196,8 @@ async function cmdModels(zed: boolean): Promise<void> {
   console.log("");
   console.log(`total: ${items.length} models`);
   console.log("Badges in the model name (March 2026+ quota system — token-priced):");
-  console.log("  ★NN   power rank — Artificial Analysis index via OpenRouter (0-99)");
+  console.log("  ★NN   power rank — Artificial Analysis index via OpenRouter (0-99); SWE");
+  console.log("        calibrated via FrontierCode 2.0; hidden when unknown (no ★?)");
   console.log("  Nx    burn ratio — how fast the weekly quota burns at the reference");
   console.log("        workload (100 req/day × ~477k tokens), rounded to an integer:");
   console.log("        0x free/negligible · <1x quota lasts the week · ≥1x it won't");

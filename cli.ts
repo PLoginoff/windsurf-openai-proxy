@@ -29,7 +29,7 @@ import { isBlockedModel, blendedPricePer1M } from "./costs";
 import { pickFeaturedUids, GREEN_FAMILIES, YELLOW_FAMILIES } from "./featured";
 import { baseUid } from "./ranks";
 import { powerScore, getOrCatalog, lookupOrInfo, speedClass, speedInfo, collectSpeeds, manualCreated } from "./ranks";
-import { keyCount, getKeys, priceLimit } from "./keys";
+import { keyCount, getKeys, priceLimit, burnLimit } from "./keys";
 import { clearCachedCatalog } from "./catalog";
 
 const DEFAULT_PORT = 42100;
@@ -92,11 +92,15 @@ async function cmdServe(port: number, host: string): Promise<void> {
       for (const [key, policy] of getKeys()) {
         const name = policy.name ?? key;
         const limit = priceLimit(policy);
+        const burn = burnLimit(policy);
+        // Approximation: count by input price; the live burn filter runs per request.
         const visible = limit !== undefined
           ? usable.filter(m => isActuallyFreePromo(m) || (m.pricing?.input ?? 0) <= limit).length
           : usable.length;
-        const label = limit !== undefined ? `≤$${limit}/1M` : "unlimited";
-        console.error(`[windsurf]   "${name}" → ${visible} models (${label})`);
+        const parts: string[] = [];
+        parts.push(limit !== undefined ? `≤$${limit}/1M` : "unlimited");
+        if (burn !== undefined) parts.push(`≤${burn}x burn`);
+        console.error(`[windsurf]   "${name}" → ${visible} models (${parts.join(", ")})`);
       }
     }
   } else if (nKeys > 0) {
@@ -599,9 +603,11 @@ Options:
   --host <addr>    Bind address (default 127.0.0.1; use 0.0.0.0 to expose on LAN/WAN)
 
 Remote access: put keys in keys.json next to the CLI — remote clients must send
-'Authorization: Bearer <key>'. Optional 'max_price' per key limits model list
-and chat to models whose Windsurf input $/1M is ≤ that limit (free/promo always pass).
-Localhost clients are trusted without a key.
+'Authorization: Bearer <key>'. Optional per-key limits:
+  max_price  — models whose Windsurf input $/1M is ≤ limit (free/promo always pass)
+  max_burn   — models whose burn ratio (the Nx badge) is ≤ limit; matches the
+               badge exactly, so what you see in the list is what passes.
+Both apply AND-style. Localhost clients are trusted without a key.
 `);
 }
 

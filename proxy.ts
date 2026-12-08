@@ -10,10 +10,10 @@ import * as fs from "fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "http";
 import { streamChatEventsWithRetry, CloudChatError, type ChatHistoryItem, type ToolDef } from "./chat";
 import { loadCredentials } from "./oauth";
-import { authenticateKey, priceLimit, type KeyPolicy } from "./keys";
+import { authenticateKey, priceLimit, burnLimit, type KeyPolicy } from "./keys";
 import { getCachedCatalog } from "./catalog";
 import { getUserStatus, getCachedUserStatus, isPromoActive, isActuallyFreePromo, type UserStatusModel } from "./status";
-import { stripCostAnnotation, burnRatio, tierFromCredits, tierFromPricing, blendedPricePer1M, userTierOverride, isBlockedModel, titleizeModelId, abbreviateEffort, type PriceTier, type UsageSummary } from "./costs";
+import { stripCostAnnotation, burnRatio, tierFromCredits, tierFromPricing, blendedPricePer1M, userTierOverride, userBurnOverride, isBlockedModel, titleizeModelId, abbreviateEffort, type PriceTier, type UsageSummary } from "./costs";
 import { pickFeaturedUids, type FeaturedCandidate } from "./featured";
 import { powerScore, fatK } from "./ranks";
 import { looksLikeToolBlockError } from "./toolblock";
@@ -168,7 +168,23 @@ function burnValue(
   return r !== undefined ? Math.round(r) : undefined;
 }
 
-export async function buildModelList(maxPrice?: number): Promise<ModelListItem[]> {
+/** burns.json override wins, then computed value. */
+function burnWithOverride(uid: string, computed: number | undefined): number | undefined {
+  const override = userBurnOverride(uid);
+  return override !== undefined ? override : computed;
+}
+
+/** Burn ratio for a uid from cached live status — for per-request max_burn checks. */
+function burnForUid(uid: string): number | undefined {
+  const status = getCachedUserStatus();
+  const m = status?.models.get(uid);
+  if (!m) return burnWithOverride(uid, undefined);
+  const tier = tierForLiveModel(m);
+  const quotaWeeklyUsd = status?.quota !== undefined ? Number(status!.quota!.limit) : undefined;
+  return burnWithOverride(uid, burnValue(tier, m.pricing, quotaWeeklyUsd, { promoActive: isPromoActive(m) }));
+}
+
+export async function buildModelList(maxPrice?: number, maxBurn?: number): Promise<ModelListItem[]> {
   const out: ModelListItem[] = [];
   const seen = new Set<string>();
   const push = (uid: string, label: string, tier: PriceTier, contextWindow?: number): void => {
@@ -177,13 +193,20 @@ export async function buildModelList(maxPrice?: number): Promise<ModelListItem[]
     out.push({ id: label, name: label, canonical: uid, tier, ...(contextWindow ? { contextWindow } : {}) });
   };
 
-  // Per-key filter: with a max_price limit, only models whose Windsurf input
-  // price ($/1M) is ≤ limit are listed. Real quota-free promo always passes.
-  const withinLimit = (m: UserStatusModel): boolean => {
+  // Per-key filters. max_price: only models whose Windsurf input price ($/1M)
+  // is ≤ limit are listed. max_burn: only models whose burn ratio (the Nx
+  // badge) is ≤ limit. Real quota-free promo always passes max_price; burn 0x
+  // always passes max_burn. Both limits combine with AND.
+  const withinPriceLimit = (m: UserStatusModel): boolean => {
     if (maxPrice === undefined) return true;
     if (isActuallyFreePromo(m)) return true;
     const price = m.pricing?.input ?? 0;
     return price <= maxPrice;
+  };
+  const withinBurnLimit = (burn: number | undefined): boolean => {
+    if (maxBurn === undefined) return true;
+    if (burn === undefined) return true; // unknown pricing — same policy as max_price
+    return burn <= maxBurn;
   };
 
   interface RawModelEntry extends FeaturedCandidate {
@@ -207,11 +230,12 @@ export async function buildModelList(maxPrice?: number): Promise<ModelListItem[]
         liveOk = true;
         const quotaWeeklyUsd = status.quota !== undefined ? Number(status.quota.limit) : undefined;
         for (const m of status.models.values()) {
-          if (m.disabled || isBlockedModel(m.uid) || !withinLimit(m)) continue;
+          if (m.disabled || isBlockedModel(m.uid) || !withinPriceLimit(m)) continue;
           const tier = tierForLiveModel(m);
           const rank = await rankValue(m.uid);
           const zhir = tier === "free" ? undefined : await zhirValue(m.uid, m.pricing?.input, m.pricing?.output);
-          const burn = burnValue(tier, m.pricing, quotaWeeklyUsd, { promoActive: isPromoActive(m) });
+          const burn = burnWithOverride(m.uid, burnValue(tier, m.pricing, quotaWeeklyUsd, { promoActive: isPromoActive(m) }));
+          if (!withinBurnLimit(burn)) continue;
           entries.push({
             uid: m.uid,
             baseLabel: abbreviateEffort(m.label),
@@ -237,7 +261,7 @@ export async function buildModelList(maxPrice?: number): Promise<ModelListItem[]
             const tier = asTier(userTierOverride(uid));
             const rank = await rankValue(uid);
             const zhir = tier === "free" ? undefined : await zhirValue(uid);
-            const burn = burnValue(tier);
+            const burn = burnWithOverride(uid, burnValue(tier));
             entries.push({
               uid,
               baseLabel: entry.label && entry.label !== uid
@@ -471,11 +495,12 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
       // with a max_price limit, filter the list to models within that budget.
       const presented = extractBearerOrQueryKey(req, rawUrl, pathKey);
       let maxPrice: number | undefined;
+      let maxBurn: number | undefined;
       if (presented) {
         const policy = authenticateKey(presented);
-        if (policy) maxPrice = priceLimit(policy);
+        if (policy) { maxPrice = priceLimit(policy); maxBurn = burnLimit(policy); }
       }
-      const items = await buildModelList(maxPrice);
+      const items = await buildModelList(maxPrice, maxBurn);
       const created = Math.floor(Date.now() / 1000);
       const data = items.map(m => ({
         id: m.id,
@@ -529,11 +554,12 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     if (req.method === "GET" && url.pathname === "/api/tags") {
       const presented = extractBearerOrQueryKey(req, rawUrl, pathKey);
       let maxPrice: number | undefined;
+      let maxBurn: number | undefined;
       if (presented) {
         const policy = authenticateKey(presented);
-        if (policy) maxPrice = priceLimit(policy);
+        if (policy) { maxPrice = priceLimit(policy); maxBurn = burnLimit(policy); }
       }
-      const items = await buildModelList(maxPrice);
+      const items = await buildModelList(maxPrice, maxBurn);
       const modified = new Date().toISOString();
       const models = items.map(m => ({
         name: m.name,       // pretty label — Zed shows this in the list
@@ -653,6 +679,16 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
         if (!isFree && price > keyLimit) {
           res.writeHead(403, { "Content-Type": "application/json" });
           res.end(JSON.stringify({ error: `Model not allowed for this key: input $${price}/1M exceeds limit $${keyLimit}/1M. Pick a cheaper model.` }));
+          return;
+        }
+      }
+      // Per-key max_burn restriction (AND with max_price)
+      const keyBurnLimit = keyPolicy ? burnLimit(keyPolicy) : undefined;
+      if (keyBurnLimit !== undefined) {
+        const burn = burnForUid(modelUid);
+        if (burn !== undefined && burn > keyBurnLimit) {
+          res.writeHead(403, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ error: `Model not allowed for this key: burn ${burn}x exceeds limit ${keyBurnLimit}x. Pick a lighter model.` }));
           return;
         }
       }
@@ -929,6 +965,16 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
         if (!isFree && price > keyLimit) {
           res.writeHead(403, { "Content-Type": "application/json" });
           res.end(JSON.stringify({ error: { message: `Model not allowed for this key: input $${price}/1M exceeds limit $${keyLimit}/1M. Pick a cheaper model.`, type: "windsurf_error" } }));
+          return;
+        }
+      }
+      // Per-key max_burn restriction (AND with max_price)
+      const keyBurnLimit = keyPolicy ? burnLimit(keyPolicy) : undefined;
+      if (keyBurnLimit !== undefined) {
+        const burn = burnForUid(modelUid);
+        if (burn !== undefined && burn > keyBurnLimit) {
+          res.writeHead(403, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ error: { message: `Model not allowed for this key: burn ${burn}x exceeds limit ${keyBurnLimit}x. Pick a lighter model.`, type: "windsurf_error" } }));
           return;
         }
       }

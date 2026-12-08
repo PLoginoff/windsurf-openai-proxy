@@ -20,6 +20,11 @@ export interface KeyPolicy {
   name?: string;
   /** Max Windsurf input $/1M allowed. -1/undefined = unlimited, 0 = free/promo only. */
   max_price?: number;
+  /** Max burn ratio (Nx badge) allowed. -1/undefined = unlimited.
+   *  Matches the integer badge shown in the model list, so what you see is
+   *  what the filter applies. Models with no burn badge (unknown pricing)
+   *  pass — same policy as max_price. */
+  max_burn?: number;
 }
 
 let cache: Map<string, KeyPolicy> | null = null;
@@ -60,6 +65,12 @@ export function keyCount(): number {
 /** Resolve the effective price limit for a policy. undefined = unlimited. */
 export function priceLimit(policy: KeyPolicy): number | undefined {
   const m = policy.max_price;
+  return m === undefined || m < 0 ? undefined : m;
+}
+
+/** Resolve the effective burn-ratio limit for a policy. undefined = unlimited. */
+export function burnLimit(policy: KeyPolicy): number | undefined {
+  const m = policy.max_burn;
   return m === undefined || m < 0 ? undefined : m;
 }
 

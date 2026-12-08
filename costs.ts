@@ -267,6 +267,48 @@ export function userTierOverride(id: string): UserTierValue | undefined {
   return undefined;
 }
 
+// ----------------------------------------------------------------------------
+// User burn overrides — burns.json in the working directory
+// ----------------------------------------------------------------------------
+// The computed Nx badge can lie for models whose real-world flow doesn't match
+// the reference workload (e.g. SWE Ultrafast bills per-token at Cerebras rates
+// but agentic sessions there are short). Format mirrors tiers.json — exact uid
+// or prefix with `*`, value = integer burn ratio:
+//   { "swe-2-1-ultrafast*": 10 }
+// Overrides win over computed values; restart the proxy to pick up edits.
+
+let userBurnsCache: Array<[key: string, burn: number]> | null = null;
+
+function loadUserBurns(): Array<[string, number]> {
+  if (userBurnsCache) return userBurnsCache;
+  userBurnsCache = [];
+  try {
+    const raw = JSON.parse(fs.readFileSync(path.join(process.cwd(), "burns.json"), "utf8")) as Record<string, unknown>;
+    for (const [key, value] of Object.entries(raw)) {
+      if (typeof value === "number" && Number.isFinite(value)) {
+        userBurnsCache.push([key, value]);
+      }
+    }
+  } catch { /* no burns.json or malformed — fine */ }
+  return userBurnsCache;
+}
+
+/** burns.json lookup: exact id → exact base → longest `*` prefix. Undefined = no override. */
+export function userBurnOverride(id: string): number | undefined {
+  const base = id.split(":")[0];
+  const overrides = loadUserBurns();
+  for (const scope of [id, base]) {
+    for (const [key, value] of overrides) {
+      if (key === scope) return value;
+    }
+  }
+  const prefixes = overrides.filter(([k]) => k.endsWith("*")).sort((a, b) => b[0].length - a[0].length);
+  for (const [key, value] of prefixes) {
+    if (base.startsWith(key.slice(0, -1))) return value;
+  }
+  return undefined;
+}
+
 /** True if the model should be hidden from the list (Devin Local-only,
  *  or "blocked" in tiers.json). An explicit tiers.json tier re-enables it. */
 export function isBlockedModel(uid: string): boolean {

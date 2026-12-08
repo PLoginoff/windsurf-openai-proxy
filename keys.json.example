@@ -1,4 +1,4 @@
 {
   "my-secret-key": { "name": "me",           "max_price": -1 },
-  "vasya-key":     { "name": "friend-vasya", "max_price": 1.0 }
+  "vasya-key":     { "name": "friend-vasya", "max_price": 1.0, "max_burn": 10 }
 }

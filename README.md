@@ -76,11 +76,13 @@ With `--host 0.0.0.0` you can serve friends/teammates over the network. Put Bear
 ```json
 {
   "my-secret-key": { "name": "me",           "max_price": -1 },
-  "vasya-key":     { "name": "friend-vasya", "max_price": 1.0 }
+  "vasya-key":     { "name": "friend-vasya", "max_price": 1.0, "max_burn": 10 }
 }
 ```
 
-`max_price` limits which models that key can list and call: `-1` or missing = unlimited, `0` = free/promo only, `N` = models whose Windsurf input price ($/1M) is ≤ N. Free/promo models always pass. At startup the proxy logs each key's name with its visible model count.
+`max_price` limits which models that key can list and call: `-1` or missing = unlimited, `0` = free/promo only, `N` = models whose Windsurf input price ($/1M) is ≤ N. Free/promo models always pass.
+
+`max_burn` limits by the burn ratio badge (Nx): `-1` or missing = unlimited, `N` = models whose badge is ≤ N. Matches exactly what you see in the model list — e.g. `max_burn: 10` admits every `0x`/`1x`/`10x` model and rejects `67x`/`334x`. Both filters combine AND-style. At startup the proxy logs each key's name with its visible model count.
 
 Clients can authenticate in three ways:
 1. Header: `Authorization: Bearer <key>` (standard OpenAI clients).

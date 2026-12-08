@@ -293,7 +293,14 @@ function loadUserBurns(): Array<[string, number]> {
   return userBurnsCache;
 }
 
-/** burns.json lookup: exact id → exact base → longest `*` prefix. Undefined = no override. */
+/** Glob → regex: `*` matches any run of chars. */
+function globToRegex(glob: string): RegExp {
+  const escaped = glob.replace(/[.*+?^${}()|[\]\\]/g, m => m === "*" ? "\x01" : `\\${m}`);
+  return new RegExp(`^${escaped.replace(/\x01/g, ".*")}$`);
+}
+
+/** burns.json lookup: exact id/base first, then glob patterns (`*` anywhere).
+ *  Longest pattern wins. Undefined = no override. */
 export function userBurnOverride(id: string): number | undefined {
   const base = id.split(":")[0];
   const overrides = loadUserBurns();
@@ -302,9 +309,9 @@ export function userBurnOverride(id: string): number | undefined {
       if (key === scope) return value;
     }
   }
-  const prefixes = overrides.filter(([k]) => k.endsWith("*")).sort((a, b) => b[0].length - a[0].length);
-  for (const [key, value] of prefixes) {
-    if (base.startsWith(key.slice(0, -1))) return value;
+  const globs = overrides.filter(([k]) => k.includes("*")).sort((a, b) => b[0].length - a[0].length);
+  for (const [key, value] of globs) {
+    if (globToRegex(key).test(base)) return value;
   }
   return undefined;
 }

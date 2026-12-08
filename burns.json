@@ -1,4 +1,12 @@
 {
   "swe-2-1-lightning*": 10,
-  "swe-2-lightning*": 10
+  "swe-2-1-high-lightning*": 10,
+  "swe-2-1-medium-lightning*": 10,
+  "swe-2-1-low-lightning*": 10,
+  "swe-2-1-max-lightning*": 10,
+  "swe-2-1-xhigh-lightning*": 10,
+  "swe-2-lightning*": 10,
+  "swe-2-high-lightning*": 10,
+  "swe-2-medium-lightning*": 10,
+  "swe-2-max-lightning*": 10
 }

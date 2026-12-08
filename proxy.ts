@@ -212,8 +212,12 @@ export async function buildModelList(maxPrice?: number, maxBurn?: number): Promi
   interface RawModelEntry extends FeaturedCandidate {
     baseLabel: string;
     tier: PriceTier;
-    /** Integer burn ratio (Nx) shown in the label; zhir stays internal (featured pick). */
+    /** Integer burn ratio shown in the label; zhir stays internal (featured pick).
+     *  undefined = no badge at all (unknown pricing). */
     burn?: number;
+    /** "free" when the model costs nothing (permanent), "promo" when zero-cost
+     *  only inside an active promo window. Drives the badge word. */
+    burnKind?: "free" | "promo" | "priced";
     contextWindow?: number;
   }
   const entries: RawModelEntry[] = [];
@@ -234,8 +238,17 @@ export async function buildModelList(maxPrice?: number, maxBurn?: number): Promi
           const tier = tierForLiveModel(m);
           const rank = await rankValue(m.uid);
           const zhir = tier === "free" ? undefined : await zhirValue(m.uid, m.pricing?.input, m.pricing?.output);
+          const burnOverride = userBurnOverride(m.uid);
           const burn = burnWithOverride(m.uid, burnValue(tier, m.pricing, quotaWeeklyUsd, { promoActive: isPromoActive(m) }));
           if (!withinBurnLimit(burn)) continue;
+          // Badge word: manual 0-override = user asserts it's free (permanent);
+          // promo-window zero-cost = "promo" (won't last); otherwise numeric.
+          let burnKind: "free" | "promo" | "priced" | undefined;
+          if (burn !== undefined) {
+            if (burnOverride === 0) burnKind = "free";
+            else if (burn === 0 && (isPromoActive(m) || tier === "free")) burnKind = "promo";
+            else burnKind = "priced";
+          }
           entries.push({
             uid: m.uid,
             baseLabel: abbreviateEffort(m.label),
@@ -244,6 +257,7 @@ export async function buildModelList(maxPrice?: number, maxBurn?: number): Promi
             rank,
             zhir,
             burn,
+            burnKind,
             contextWindow: m.contextWindow,
           });
         }
@@ -287,7 +301,13 @@ export async function buildModelList(maxPrice?: number, maxBurn?: number): Promi
     const indent = featuredRankMap.has(e.uid) ? " " : "";
     // ★ only when the rank is KNOWN — unknown shows nothing (never "★?")
     const rankStr = e.rank !== undefined ? ` ★${e.rank}` : "";
-    const burnStr = e.burn !== undefined ? ` ${e.burn}x` : "";
+    // Badge: free → " free", promo → " promo", priced → " Nx", unknown → nothing.
+    let burnStr = "";
+    if (e.burn !== undefined) {
+      if (e.burnKind === "free") burnStr = " free";
+      else if (e.burnKind === "promo") burnStr = " promo";
+      else burnStr = ` ${e.burn}x`;
+    }
     const label = `${indent}${e.baseLabel}${rankStr}${burnStr}`;
     push(e.uid, label, e.tier, e.contextWindow);
   }

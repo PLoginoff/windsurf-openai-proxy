@@ -12,5 +12,14 @@
   "swe-2-flash": 0,
   "swe-2-flash-high": 0,
   "swe-2-flash-medium": 0,
-  "swe-2-flash-max": 0
+  "swe-2-flash-max": 0,
+
+  "swe-2-lightning": 111,
+  "swe-2-high-lightning": 111,
+  "swe-2-medium-lightning": 111,
+  "swe-2-max-lightning": 111,
+  "swe-2-flash-lightning": 111,
+  "swe-2-flash-high-lightning": 111,
+  "swe-2-flash-medium-lightning": 111,
+  "swe-2-flash-max-lightning": 111
 }

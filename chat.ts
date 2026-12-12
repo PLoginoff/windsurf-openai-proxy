@@ -19,7 +19,7 @@ import { scrubToolDef, looksLikeToolBlockError } from "./toolblock";
 // Types
 // ----------------------------------------------------------------------------
 
-const CLOUD_STREAM_IDLE_MS = 120_000;
+const CLOUD_STREAM_IDLE_MS = 600_000;
 const CLOUD_STREAM_TTFB_MS = 60_000;
 
 export type ContentPart =
